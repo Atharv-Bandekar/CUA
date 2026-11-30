@@ -75,13 +75,6 @@ export function TaskCompletionView() {
               evaluationStore.updateTaskCompletion({ mainGoal: event.target.value })
             }
           />
-          <button
-            type="button"
-            onClick={addCondition}
-            className="add-button shrink-0 whitespace-nowrap"
-          >
-            + Add Condition
-          </button>
         </div>
 
         <div className="mt-2.5">
@@ -105,7 +98,7 @@ export function TaskCompletionView() {
 
         {conditions.length === 0 ? (
           <p className="mt-2 rounded-lg border border-dashed border-line px-3 py-4 text-center text-[11px] leading-relaxed text-muted">
-            No conditions yet. Use Add Condition beside the main goal.
+            No conditions yet. Add one below and set its status.
           </p>
         ) : (
           <ul className="mt-2 space-y-2">
@@ -136,6 +129,12 @@ export function TaskCompletionView() {
             ))}
           </ul>
         )}
+
+        <div className="mt-2">
+          <button type="button" onClick={addCondition} className="add-button">
+            + Add Condition
+          </button>
+        </div>
       </section>
 
       <InfrastructureIssuesSection
