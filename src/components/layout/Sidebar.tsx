@@ -10,7 +10,7 @@ export function Sidebar({ activeSection, onSelect }: SidebarProps) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-panel/40 px-3 py-4 md:flex">
       <div className="flex items-center gap-2 px-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-accent/30 bg-accent-soft text-accent">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-panel text-ink">
           <ClipboardList aria-hidden="true" size={16} />
         </span>
         <div className="min-w-0">
@@ -29,10 +29,10 @@ export function Sidebar({ activeSection, onSelect }: SidebarProps) {
               type="button"
               onClick={() => onSelect(section.id)}
               aria-current={active ? 'page' : undefined}
-              className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none ${
+              className={`flex w-full items-center gap-2.5 rounded-full px-3 py-2 text-left text-[13px] font-medium transition focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none ${
                 active
-                  ? 'bg-accent-soft text-ink'
-                  : 'text-muted hover:bg-panel-raised hover:text-ink'
+                  ? 'bg-panel-raised text-ink'
+                  : 'text-muted hover:bg-panel hover:text-ink'
               }`}
             >
               <Icon

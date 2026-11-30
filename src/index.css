@@ -1,18 +1,19 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #0f1115;
-  --color-panel: #181b20;
-  --color-panel-raised: #1f232a;
-  --color-line: #2a2f38;
-  --color-ink: #e6e8eb;
-  --color-muted: #9aa3af;
-  --color-accent: #6c8cff;
-  --color-accent-soft: #232c47;
-  --color-danger: #ff6b6b;
-  --color-warn: #f0b866;
+  --color-canvas: #0b0b0c;
+  --color-panel: #1c1c1e;
+  --color-panel-raised: #2c2c2e;
+  --color-line: #2f2f31;
+  --color-ink: #f2f2f7;
+  --color-muted: #8e8e93;
+  --color-accent: #0a84ff;
+  --color-accent-soft: #12395c;
+  --color-danger: #ff453a;
+  --color-warn: #ffd60a;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial,
     sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 }
 
 @layer base {
@@ -34,27 +35,95 @@
 }
 
 @layer components {
+  /* Screens sit directly on the near-black canvas; the filled blocks below are
+     the only raised surfaces, matching the reference screens. */
   .card {
-    @apply rounded-xl border border-line bg-panel shadow-[0_1px_0_rgba(255,255,255,0.03)_inset];
+    @apply rounded-2xl bg-transparent;
   }
 
-  .field-label {
-    @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-muted;
+  /** Section heading, e.g. Accuracy, Sources, Final Rating. */
+  .field-title {
+    @apply block text-[16px] leading-tight font-medium text-ink;
   }
+
+  /** Small caption, e.g. Claim, Source 1, or a label above a block. */
+  .field-caption {
+    @apply block text-[12px] leading-tight font-medium text-muted;
+  }
+
+  /** Kept for legacy call sites: a section heading in the same voice. */
+  .field-label {
+    @apply block text-[16px] leading-tight font-medium text-ink;
+  }
+
+  /** Filled block holding one labelled value, as in the reference field cards. */
+  .field-card {
+    @apply min-w-0 rounded-[14px] bg-panel px-3.5 py-3;
+  }
+
+  /** Borderless input that fills its .field-card. */
+  .field-plain {
+    @apply mt-1 w-full min-w-0 resize-none bg-transparent p-0 text-[15px] leading-snug text-ink outline-none placeholder:text-muted/60 focus:outline-none;
+  }
+
 
   .field-input {
-    @apply w-full min-w-0 rounded-lg border border-line bg-canvas px-2.5 py-2 text-sm leading-snug text-ink transition outline-none placeholder:text-muted/60 focus:border-accent focus:ring-2 focus:ring-accent/20;
+    @apply w-full min-w-0 rounded-[14px] bg-panel px-3.5 py-3 text-[15px] leading-snug text-ink outline-none placeholder:text-muted/60 focus:ring-2 focus:ring-accent/30;
   }
 
+  /** Pill action, e.g. Remove claim 1 or Copy justification. */
+  .pill-button {
+    @apply inline-flex shrink-0 items-center gap-1.5 rounded-full bg-panel-raised px-3.5 py-2 text-[13px] leading-none font-medium text-ink transition hover:bg-line focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none;
+  }
+
+  /** Circular destructive control used beside repeatable rows. */
   .icon-button {
-    @apply inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-line bg-panel-raised text-muted transition hover:border-danger/50 hover:text-danger focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none;
+    @apply inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-panel text-ink transition hover:bg-panel-raised focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none;
   }
 
   .add-button {
-    @apply inline-flex items-center gap-1.5 rounded-lg border border-dashed border-line px-2.5 py-1.5 text-xs font-medium text-muted transition hover:border-accent/60 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none;
+    @apply inline-flex items-center gap-1.5 rounded-full bg-panel px-3.5 py-2 text-[13px] leading-none font-medium text-muted transition hover:bg-panel-raised hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none;
   }
 
   .predefined-select {
-    @apply max-w-[62%] min-w-0 rounded-lg border border-line bg-panel-raised px-2 py-1 text-[10px] font-medium text-muted transition outline-none hover:border-accent/60 hover:text-ink focus:border-accent focus:ring-2 focus:ring-accent/20;
+    @apply max-w-[58%] min-w-0 rounded-full bg-panel-raised px-2.5 py-1 text-[11px] font-medium text-muted outline-none transition hover:text-ink focus:ring-2 focus:ring-accent/30;
+  }
+
+  .status-pill {
+    @apply rounded-full px-3 py-1.5 text-[12px] font-medium transition focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none;
+  }
+
+  /**
+   * Horizontally draggable tab strip. The scrollbar is the slider that reaches
+   * the tabs pushed outside a narrow window.
+   */
+  .tab-strip {
+    @apply flex gap-1 overflow-x-auto;
+    scrollbar-width: thin;
+    scrollbar-color: #3a3a3c transparent;
+    scrollbar-gutter: stable;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tab-strip::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .tab-strip::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .tab-strip::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: #3a3a3c;
+  }
+
+  .tab-strip::-webkit-scrollbar-thumb:hover {
+    background: #5a5a5e;
+  }
+
+  .output-box {
+    @apply max-h-80 overflow-auto rounded-lg border border-line bg-[#0d0d0e] p-4 font-mono text-[13px] leading-relaxed break-words whitespace-pre-wrap text-ink;
   }
 }

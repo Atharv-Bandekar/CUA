@@ -62,3 +62,21 @@ New coverage:
   reader ignores it.
 - The template is inserted as text only, so a reviewer who edits or deletes it is
   free to do so — nothing regenerates it.
+
+## UI restyle (this sprint)
+
+- Every screen now follows the reference design: near-black canvas, filled
+  `#1c1c1e` field blocks with the caption inside, hairline borders, iOS blue as
+  the only accent, pill actions and circular minus remove controls.
+- The claim editor is rebuilt in that language: 24px `Claim n` heading with a
+  `Remove claim n` pill, accuracy and classification as dot tracks, sources as
+  filled `Source n` rows with the minus control outside the field.
+- A shared `DotScale` backs every rating (task completion, response experience,
+  factuality), and the output panels use the bold justification line, copy pill
+  and bordered mono box.
+- The header is a circular X (Clear All) with the section title centred; the
+  desktop sidebar and narrow-window tab strip are quiet dark pills.
+- The narrow-window tab strip (`tab-strip`) shows a draggable horizontal
+  scrollbar so Account Factuality, Response Experience and Final Summary are
+  reachable in a window a third of the screen wide, and the selected tab is
+  centred in the strip.

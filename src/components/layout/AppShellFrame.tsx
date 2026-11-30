@@ -27,7 +27,7 @@ export function AppShellFrame({
           <TopBar title={title} />
           <MobileNav activeSection={activeSection} onSelect={onSectionChange} />
 
-          <main className="mx-auto w-full max-w-[520px] flex-1 px-3 pt-3 pb-28 sm:px-5 md:max-w-[760px] md:pt-5 md:pb-10">
+          <main className="mx-auto w-full max-w-[520px] flex-1 px-4 pt-4 pb-28 sm:px-5 md:max-w-[760px] md:pt-6 md:pb-10">
             {children}
           </main>
         </div>

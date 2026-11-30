@@ -37,14 +37,14 @@ export function CopyButton({ text, label }: CopyButtonProps) {
       onClick={() => {
         void handleCopy();
       }}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-panel-raised px-2.5 py-1.5 text-[11px] font-medium text-ink transition hover:border-accent/60 focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none"
+      className="pill-button"
     >
       {status === 'copied' ? (
-        <Check aria-hidden="true" size={12} className="text-accent" />
+        <Check aria-hidden="true" size={14} className="text-accent" />
       ) : status === 'failed' ? (
-        <TriangleAlert aria-hidden="true" size={12} className="text-warn" />
+        <TriangleAlert aria-hidden="true" size={14} className="text-warn" />
       ) : (
-        <ClipboardCopy aria-hidden="true" size={12} />
+        <ClipboardCopy aria-hidden="true" size={14} />
       )}
       {status === 'copied' ? 'Copied' : status === 'failed' ? 'Copy failed' : label}
     </button>

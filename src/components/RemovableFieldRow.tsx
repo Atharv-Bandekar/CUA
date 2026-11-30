@@ -1,10 +1,10 @@
-import { X } from 'lucide-react';
+import { Minus } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 export interface RemovableFieldRowProps {
-  /** Human name of the field group, used in the close button's label. */
+  /** Human name of the field group, used in the remove button's label. */
   label: string;
-  /** One-based position, used in the close button's label. */
+  /** One-based position, used in the remove button's label. */
   index: number;
   onRemove: () => void;
   children: ReactNode;
@@ -12,21 +12,21 @@ export interface RemovableFieldRowProps {
 
 /**
  * Shared row for every repeatable input in the app (conditions, sources,
- * expected bullets, actual bullets, completed tasks). The close button is
- * always right-aligned and never part of the field itself.
+ * expected bullets, actual bullets, completed tasks). The circular remove
+ * control is always right-aligned and never part of the field itself.
  */
 export function RemovableFieldRow({ label, index, onRemove, children }: RemovableFieldRowProps) {
   return (
-    <li className="flex items-start gap-2">
+    <li className="flex items-center gap-2.5">
       <div className="min-w-0 flex-1">{children}</div>
       <button
         type="button"
         onClick={onRemove}
-        className="icon-button mt-0.5"
+        className="icon-button"
         aria-label={`Remove ${label} ${index}`}
         title={`Remove ${label.toLowerCase()} ${index}`}
       >
-        <X aria-hidden="true" size={14} strokeWidth={2.5} />
+        <Minus aria-hidden="true" size={14} strokeWidth={2.5} />
       </button>
     </li>
   );
