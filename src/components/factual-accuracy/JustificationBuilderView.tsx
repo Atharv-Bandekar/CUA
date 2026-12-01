@@ -353,7 +353,7 @@ export function JustificationBuilderView({
           <p className="min-w-0 pt-1 text-[15px] leading-snug font-semibold break-words text-ink">
             {justificationMissing ? 'Justification output' : factuality.finalJustification}
           </p>
-          <CopyButton text={justificationOutput} label="Copy justification" />
+          <CopyButton text={justificationOutput} label="Copy justification" missing={missing} />
         </div>
 
         <pre data-testid="factuality-output" className="output-box">
@@ -362,7 +362,11 @@ export function JustificationBuilderView({
 
         <div className="flex items-center justify-between gap-3">
           <h2 className="field-title">Objective claims</h2>
-          <CopyButton text={objectiveClaimsOutput} label="Copy objective claims" />
+          <CopyButton
+            text={objectiveClaimsOutput}
+            label="Copy objective claims"
+            missing={missing}
+          />
         </div>
 
         <pre data-testid="objective-claims-output" className="output-box max-h-60">

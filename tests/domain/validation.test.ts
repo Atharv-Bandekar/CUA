@@ -65,13 +65,13 @@ describe('requiredTaskCompletionFields', () => {
     ]);
   });
 
-  it('asks for at least one condition when the list is empty', () => {
+  it('never asks for a condition, so a task with none stays valid', () => {
     const missing = requiredTaskCompletionFields({
       ...completeTaskCompletion,
       conditions: [],
     });
 
-    expect(missing).toEqual([{ id: 'taskCompletion.conditions', label: 'At least one condition' }]);
+    expect(missing).toEqual([]);
   });
 
   it('flags every unfilled condition text and status, numbered from one', () => {
@@ -116,14 +116,14 @@ describe('requiredFactualityFields', () => {
     expect(requiredFactualityFields(completeFactuality)).toEqual([]);
   });
 
-  it('asks for at least one claim when the list is empty', () => {
+  it('never asks for a claim, so a section with none can be rated', () => {
     const missing = requiredFactualityFields({
       claims: [],
       finalRating: '5/5',
-      finalJustification: 'Checked.',
+      finalJustification: 'Nothing checkable here.',
     });
 
-    expect(missing).toEqual([{ id: 'factuality.claims', label: 'At least one claim' }]);
+    expect(missing).toEqual([]);
   });
 
   it('flags the claim text, accuracy, classification, justification and every source', () => {

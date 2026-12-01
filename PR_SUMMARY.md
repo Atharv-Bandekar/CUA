@@ -84,12 +84,16 @@ New coverage:
 ## Required fields (this sprint)
 
 - Every empty field in every section is now flagged, for rows that already
-  exist and rows the reviewer keeps adding: main goal and its status, at least
-  one condition with text and status each, final rating and justification,
-  claim text / accuracy / classification / justification and every source,
-  the section rating and final justification, the response rating with either
-  its justification or its expected and actual points, and each separate
-  infrastructure issue's action and failure.
+  exist and rows the reviewer keeps adding: main goal and its status, each
+  condition's text and status, final rating and justification, claim text /
+  accuracy / classification / justification and every source, the section
+  rating and final justification, the response rating with either its
+  justification or its expected and actual points, and each separate
+  infrastructure issue's action and failure. A section with no conditions or
+  no claims is valid: some tasks have nothing to check there.
+- Every copy action (Task Completion, justification, objective claims,
+  Response Experience, Final Summary) asks for confirmation — `Copy anyway` or
+  `Cancel` — while its section still has empty fields.
 - Rules live in `src/domain/validation.ts` (`requiredTaskCompletionFields`,
   `requiredFactualityFields`, `requiredResponseExperienceFields`), covered by
   `tests/domain/validation.test.ts` before the implementation.

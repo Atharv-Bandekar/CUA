@@ -221,7 +221,7 @@ export function TaskCompletionView() {
         </div>
       </section>
 
-      <TaskCompletionPreview state={taskCompletion} />
+      <TaskCompletionPreview state={taskCompletion} missing={missing} />
     </div>
   );
 }

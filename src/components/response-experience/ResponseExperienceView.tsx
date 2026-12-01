@@ -179,7 +179,7 @@ export function ResponseExperienceView() {
       <section className="min-w-0 space-y-3 pt-1">
         <div className="flex items-center justify-between gap-3">
           <h2 className="field-title">Live output</h2>
-          <CopyButton text={output} label="Copy Response Experience" />
+          <CopyButton text={output} label="Copy Response Experience" missing={missing} />
         </div>
 
         <pre data-testid="response-experience-output" className="output-box">

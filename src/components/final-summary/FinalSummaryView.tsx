@@ -3,6 +3,7 @@ import { formatFinalSummary, type ResponseLabel } from '../../domain/finalSummar
 import { factualityRatingLabel } from '../../domain/factualAccuracy';
 import { responseExperienceRatingLabel } from '../../domain/responseExperience';
 import { taskCompletionRatingLabel } from '../../domain/taskCompletion';
+import type { RequiredField } from '../../domain/validation';
 import { useEvaluationStore } from '../../state/useEvaluationStore';
 import { CopyButton } from '../CopyButton';
 
@@ -40,6 +41,10 @@ export function FinalSummaryView() {
   ];
 
   const output = formatFinalSummary(state, responseLabel);
+  // A section that has not been rated is the only thing the summary can miss.
+  const missing: RequiredField[] = rows
+    .filter((row) => row.label === '[Not Rated]')
+    .map((row) => ({ id: row.id, label: `${row.name} rating` }));
 
   return (
     <div className="flex flex-col gap-5">
@@ -75,7 +80,7 @@ export function FinalSummaryView() {
       <section className="min-w-0 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="field-title">Response {responseLabel} Scores:</h2>
-          <CopyButton text={output} label="Copy Final Summary" />
+          <CopyButton text={output} label="Copy Final Summary" missing={missing} />
         </div>
 
         <ul className="space-y-1.5">

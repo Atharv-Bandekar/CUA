@@ -24,9 +24,9 @@ export function isFieldRequired(missing: readonly RequiredField[], id: string): 
 }
 
 /**
- * Task Completion: the goal and its Yes / No answer, at least one condition
- * with a text and a status each, the final rating, the justification, and both
- * slots of every separate infrastructure row.
+ * Task Completion: the goal and its Yes / No answer, every condition's text and
+ * status, the final rating, the justification, and both slots of every separate
+ * infrastructure row. No condition is required: some tasks have none.
  */
 export function requiredTaskCompletionFields(state: TaskCompletionState): RequiredField[] {
   const fields: RequiredField[] = [];
@@ -39,9 +39,6 @@ export function requiredTaskCompletionFields(state: TaskCompletionState): Requir
     fields.push({ id: 'taskCompletion.mainGoalStatus', label: 'Main goal status' });
   }
 
-  if (state.conditions.length === 0) {
-    fields.push({ id: 'taskCompletion.conditions', label: 'At least one condition' });
-  }
 
   state.conditions.forEach((condition, index) => {
     if (isBlank(condition.text)) {
@@ -89,17 +86,14 @@ export function requiredTaskCompletionFields(state: TaskCompletionState): Requir
 }
 
 /**
- * World Fact Correctness and Account Factuality share one rule set: at least
- * one claim, and for every claim its text, accuracy, classification,
- * justification and each of its sources, then the section rating and final
- * justification.
+ * World Fact Correctness and Account Factuality share one rule set: for every
+ * claim its text, accuracy, classification, justification and each of its
+ * sources, then the section rating and final justification. No claim is
+ * required: a task can have nothing to check in one of the two sections.
  */
 export function requiredFactualityFields(state: FactualAccuracyState): RequiredField[] {
   const fields: RequiredField[] = [];
 
-  if (state.claims.length === 0) {
-    fields.push({ id: 'factuality.claims', label: 'At least one claim' });
-  }
 
   state.claims.forEach((claim, index) => {
     if (isBlank(claim.text)) {
