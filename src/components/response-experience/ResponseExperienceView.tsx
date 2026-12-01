@@ -6,9 +6,12 @@ import {
   type ResponseExperiencePoint,
   type ResponseExperienceState,
 } from '../../domain/responseExperience';
+import { isFieldRequired, requiredResponseExperienceFields } from '../../domain/validation';
 import { evaluationStore, useEvaluationStore } from '../../state/useEvaluationStore';
 import { CopyButton } from '../CopyButton';
 import { RemovableFieldRow } from '../RemovableFieldRow';
+import { RequiredBadge } from '../RequiredBadge';
+import { RequirementsBanner } from '../RequirementsBanner';
 import { ScaleTrack } from '../ScaleTrack';
 
 interface PointListProps {
@@ -18,6 +21,10 @@ interface PointListProps {
   ariaPrefix: string;
   points: ResponseExperiencePoint[];
   onChange: (points: ResponseExperiencePoint[]) => void;
+  /** Id prefix the required-field rules use for this list. */
+  idPrefix: string;
+  /** True while the rules still flag `id` as empty. */
+  needs: (id: string) => boolean;
 }
 
 function PointList({
@@ -27,11 +34,16 @@ function PointList({
   ariaPrefix,
   points,
   onChange,
+  idPrefix,
+  needs,
 }: PointListProps) {
   return (
     <div className="min-w-0 space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="field-title">{legend}</h2>
+        <div className="flex items-center gap-2">
+          <h2 className="field-title">{legend}</h2>
+          {needs(idPrefix) ? <RequiredBadge /> : null}
+        </div>
         <button
           type="button"
           className="add-button"
@@ -55,7 +67,14 @@ function PointList({
               index={index + 1}
               onRemove={() => onChange(points.filter((_point, position) => position !== index))}
             >
-              <div className="field-card">
+              <div
+                className={`field-card${needs(`${idPrefix}.${index}`) ? ' ring-1 ring-warn/40' : ''}`}
+              >
+                {needs(`${idPrefix}.${index}`) ? (
+                  <div className="mb-1 flex justify-end">
+                    <RequiredBadge />
+                  </div>
+                ) : null}
                 <textarea
                   rows={1}
                   className="field-plain mt-0"
@@ -83,6 +102,8 @@ export function ResponseExperienceView() {
   const { responseExperience } = useEvaluationStore();
   const perfect = responseExperience.rating === '5/5';
   const output = formatResponseExperience(responseExperience);
+  const missing = requiredResponseExperienceFields(responseExperience);
+  const needs = (id: string): boolean => isFieldRequired(missing, id);
 
   function update(patch: Partial<ResponseExperienceState>): void {
     evaluationStore.updateResponseExperience(patch);
@@ -90,8 +111,13 @@ export function ResponseExperienceView() {
 
   return (
     <div className="flex flex-col gap-5">
+      <RequirementsBanner missing={missing} />
+
       <section className="min-w-0 space-y-3">
-        <h2 className="field-title">Response Experience</h2>
+        <div className="flex items-center gap-2">
+          <h2 className="field-title">Response Experience</h2>
+          {needs('responseExperience.rating') ? <RequiredBadge /> : null}
+        </div>
         <ScaleTrack
           label="Response experience rating"
           options={RESPONSE_EXPERIENCE_OPTIONS}
@@ -105,10 +131,15 @@ export function ResponseExperienceView() {
 
         {perfect ? (
           <div className="min-w-0 space-y-2 pt-2">
-            <label htmlFor="response-experience-justification" className="field-caption">
-              Justification
-            </label>
-            <div className="field-card">
+            <div className="flex items-center gap-2">
+              <label htmlFor="response-experience-justification" className="field-caption">
+                Justification
+              </label>
+              {needs('responseExperience.justification') ? <RequiredBadge /> : null}
+            </div>
+            <div
+              className={`field-card${needs('responseExperience.justification') ? ' ring-1 ring-warn/40' : ''}`}
+            >
               <textarea
                 id="response-experience-justification"
                 className="field-plain mt-0"
@@ -128,6 +159,8 @@ export function ResponseExperienceView() {
               placeholder="What should the response have done?"
               points={responseExperience.expectedPoints}
               onChange={(expectedPoints) => update({ expectedPoints })}
+              idPrefix="responseExperience.expected"
+              needs={needs}
             />
             <PointList
               legend="Actual"
@@ -136,6 +169,8 @@ export function ResponseExperienceView() {
               placeholder="What did the response actually do?"
               points={responseExperience.actualPoints}
               onChange={(actualPoints) => update({ actualPoints })}
+              idPrefix="responseExperience.actual"
+              needs={needs}
             />
           </>
         )}

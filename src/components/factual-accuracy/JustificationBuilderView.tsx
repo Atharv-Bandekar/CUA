@@ -13,6 +13,7 @@ import {
   type Claim,
   type FactualAccuracyState,
 } from '../../domain/factualAccuracy';
+import { isFieldRequired, requiredFactualityFields } from '../../domain/validation';
 import {
   evaluationStore,
   useEvaluationStore,
@@ -21,6 +22,8 @@ import {
 import { CopyButton } from '../CopyButton';
 import { DotScale } from '../DotScale';
 import { RemovableFieldRow } from '../RemovableFieldRow';
+import { RequiredBadge } from '../RequiredBadge';
+import { RequirementsBanner } from '../RequirementsBanner';
 import { ScaleTrack } from '../ScaleTrack';
 
 export interface JustificationBuilderViewProps {
@@ -54,6 +57,8 @@ export function JustificationBuilderView({
   const justificationOutput = formatJustificationBuilder(factuality);
   const objectiveClaimsOutput = formatObjectiveClaimsList(claims);
   const justificationMissing = factuality.finalJustification.trim() === '';
+  const missing = requiredFactualityFields(factuality);
+  const needs = (id: string): boolean => isFieldRequired(missing, id);
 
   function update(patch: Partial<FactualAccuracyState>): void {
     evaluationStore.updateFactuality(section, patch);
@@ -130,6 +135,8 @@ export function JustificationBuilderView({
         <p className="mt-1 text-[12px] leading-relaxed text-muted">{description}</p>
       </section>
 
+      <RequirementsBanner missing={missing} />
+
       {claims.length === 0 ? (
         <p className="rounded-[14px] border border-dashed border-line px-3 py-6 text-center text-[13px] leading-relaxed text-muted">
           No claims yet. Add one claim at a time and rate how it holds up.
@@ -152,8 +159,13 @@ export function JustificationBuilderView({
                 </button>
               </div>
 
-              <div className="field-card">
-                <span className="field-caption">Claim</span>
+              <div
+                className={`field-card${needs(`factuality.claim.${index}.text`) ? ' ring-1 ring-warn/40' : ''}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="field-caption">Claim</span>
+                  {needs(`factuality.claim.${index}.text`) ? <RequiredBadge /> : null}
+                </div>
                 <textarea
                   className="field-plain"
                   rows={2}
@@ -165,7 +177,10 @@ export function JustificationBuilderView({
               </div>
 
               <div>
-                <span className="field-title">Accuracy</span>
+                <div className="flex items-center gap-2">
+                  <span className="field-title">Accuracy</span>
+                  {needs(`factuality.claim.${index}.accuracy`) ? <RequiredBadge /> : null}
+                </div>
                 <DotScale
                   variant="pressed"
                   label={`Claim ${index + 1} accuracy`}
@@ -183,7 +198,10 @@ export function JustificationBuilderView({
               </div>
 
               <div>
-                <span className="field-title">Classification</span>
+                <div className="flex items-center gap-2">
+                  <span className="field-title">Classification</span>
+                  {needs(`factuality.claim.${index}.classification`) ? <RequiredBadge /> : null}
+                </div>
                 <DotScale
                   variant="pressed"
                   align="edges"
@@ -194,9 +212,14 @@ export function JustificationBuilderView({
                 />
               </div>
 
-              <div className="field-card">
+              <div
+                className={`field-card${needs(`factuality.claim.${index}.justification`) ? ' ring-1 ring-warn/40' : ''}`}
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="field-caption">Justification</span>
+                  <div className="flex items-center gap-2">
+                    <span className="field-caption">Justification</span>
+                    {needs(`factuality.claim.${index}.justification`) ? <RequiredBadge /> : null}
+                  </div>
                   <select
                     className="predefined-select"
                     aria-label={`Claim ${index + 1} predefined justification`}
@@ -247,8 +270,15 @@ export function JustificationBuilderView({
                         index={sourceIndex + 1}
                         onRemove={() => removeSource(index, sourceIndex)}
                       >
-                        <div className="field-card">
-                          <span className="field-caption">Source {sourceIndex + 1}</span>
+                        <div
+                          className={`field-card${needs(`factuality.claim.${index}.source.${sourceIndex}`) ? ' ring-1 ring-warn/40' : ''}`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="field-caption">Source {sourceIndex + 1}</span>
+                            {needs(`factuality.claim.${index}.source.${sourceIndex}`) ? (
+                              <RequiredBadge />
+                            ) : null}
+                          </div>
                           <textarea
                             rows={1}
                             className="field-plain break-all"
@@ -273,7 +303,10 @@ export function JustificationBuilderView({
       <div>{addClaimButton}</div>
 
       <section className="min-w-0 space-y-3 pt-2">
-        <h2 className="field-title">Final Rating</h2>
+        <div className="flex items-center gap-2">
+          <h2 className="field-title">Final Rating</h2>
+          {needs('factuality.finalRating') ? <RequiredBadge /> : null}
+        </div>
         <ScaleTrack
           label="Final rating"
           options={FACTUALITY_OPTIONS}

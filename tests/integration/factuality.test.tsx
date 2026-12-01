@@ -163,7 +163,8 @@ describe('factuality justification builder', () => {
 
     await openSection(user, 'World Fact Correctness');
 
-    expect(screen.getByText('Required')).not.toBeNull();
+    // Every empty field is flagged, so the final justification is one of them.
+    expect(screen.getAllByText('Required').length).toBeGreaterThan(0);
 
     const textarea = screen.getByLabelText('Final Justification');
     expect(textarea.getAttribute('aria-invalid')).toBe('true');
