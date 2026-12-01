@@ -18,8 +18,7 @@ export interface DotScaleProps<T extends string> {
 
 /**
  * Horizontal line with one dot per option and the labels underneath, as used
- * for every rating in the reference screens. The selected dot is the only
- * accent-coloured element.
+ * for every rating in the reference screens. The selected dot fills solid white.
  */
 export function DotScale<T extends string>({
   label,
@@ -54,7 +53,7 @@ export function DotScale<T extends string>({
                 <span
                   className={
                     selected
-                      ? 'h-3.5 w-3.5 rounded-full bg-accent ring-4 ring-accent/25'
+                      ? 'h-3.5 w-3.5 rounded-full bg-ink ring-4 ring-ink/20'
                       : 'h-3 w-3 rounded-full bg-canvas ring-1 ring-[#5a5a5e]'
                   }
                 />
