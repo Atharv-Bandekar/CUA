@@ -99,3 +99,5 @@ New coverage:
   `tests/domain/validation.test.ts` before the implementation.
 - Each section shows a `RequirementsBanner` checklist of what is still empty,
   and the matching input carries a `Required` badge and a warning ring.
+- Clear All asks for confirmation (`Clear anyway` / `Cancel`) in a row under the
+  header title, so an accidental tap no longer wipes the worksheet.

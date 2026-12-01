@@ -288,6 +288,11 @@ describe('Clear All', () => {
 
     await user.click(screen.getByRole('button', { name: 'Clear All' }));
 
+    // The first press only asks; nothing is wiped until it is confirmed.
+    expect(fieldValue('Main Goal')).toBe('Close all Q3 tickets');
+
+    await user.click(screen.getByRole('button', { name: 'Clear anyway' }));
+
     expect(fieldValue('Main Goal')).toBe('');
     expect(screen.queryByLabelText('Condition 1 text')).toBeNull();
     expect(screen.getByText('Worksheet cleared.')).not.toBeNull();
@@ -313,6 +318,7 @@ describe('Clear All', () => {
 
     await user.type(screen.getByLabelText('Main Goal'), 'Temporary goal');
     await user.click(screen.getByRole('button', { name: 'Clear All' }));
+    await user.click(screen.getByRole('button', { name: 'Clear anyway' }));
 
     const stored = localStorage.getItem('ba.evaluation.v1');
     expect(stored).not.toBeNull();
