@@ -12,13 +12,13 @@ export interface DotScaleProps<T extends string> {
    * (claim accuracy and classification).
    */
   variant?: 'radio' | 'pressed';
-  /** 'center' for even scales, 'edges' for the two-point classification track. */
-  align?: 'center' | 'edges';
 }
 
 /**
- * Horizontal line with one dot per option and the labels underneath, as used
- * for every rating in the reference screens. The selected dot fills solid white.
+ * Horizontal line with one dot per option and that option's label directly
+ * beneath it, as used for every rating in the reference screens. Each option is
+ * its own grid cell, so a label stays centred on its own dot however the text
+ * wraps. The selected dot fills solid white.
  */
 export function DotScale<T extends string>({
   label,
@@ -26,22 +26,29 @@ export function DotScale<T extends string>({
   value,
   onChange,
   variant = 'radio',
-  align = 'center',
 }: DotScaleProps<T>) {
   const isRadio = variant === 'radio';
+  // The line joins the centres of the first and last cells.
+  const lineInset = `calc(50% / ${options.length})`;
 
   return (
     <div className="mt-3.5" role={isRadio ? 'radiogroup' : 'group'} aria-label={label}>
-      <div className="relative mx-1.5">
-        <span aria-hidden="true" className="absolute inset-x-1 top-3 h-px bg-[#3a3a3c]" />
+      <div
+        className="relative grid"
+        style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+      >
+        <span
+          aria-hidden="true"
+          className="absolute top-3 h-px bg-[#3a3a3c]"
+          style={{ left: lineInset, right: lineInset }}
+        />
 
-        <div className="relative flex items-center justify-between">
-          {options.map((option) => {
-            const selected = value === option.value;
+        {options.map((option) => {
+          const selected = value === option.value;
 
-            return (
+          return (
+            <div key={option.value} className="flex min-w-0 flex-col items-center">
               <button
-                key={option.value}
                 type="button"
                 role={isRadio ? 'radio' : undefined}
                 aria-checked={isRadio ? selected : undefined}
@@ -59,36 +66,16 @@ export function DotScale<T extends string>({
                 />
                 {isRadio ? null : <span className="sr-only">{option.label}</span>}
               </button>
-            );
-          })}
-        </div>
-      </div>
 
-      <div
-        className="mt-2.5 grid gap-1"
-        style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
-      >
-        {options.map((option, index) => {
-          const selected = value === option.value;
-          const alignment =
-            align === 'edges'
-              ? index === 0
-                ? 'text-left'
-                : index === options.length - 1
-                  ? 'text-right'
-                  : 'text-center'
-              : 'text-center';
-
-          return (
-            <span
-              key={option.value}
-              aria-hidden="true"
-              className={`${alignment} text-[11px] leading-tight ${
-                selected ? 'font-semibold text-ink' : 'text-muted'
-              }`}
-            >
-              {option.label}
-            </span>
+              <span
+                aria-hidden="true"
+                className={`mt-2.5 w-full break-words px-1 text-center text-[11px] leading-tight ${
+                  selected ? 'font-semibold text-ink' : 'text-muted'
+                }`}
+              >
+                {option.label}
+              </span>
+            </div>
           );
         })}
       </div>

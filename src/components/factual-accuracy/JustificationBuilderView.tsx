@@ -212,7 +212,6 @@ export function JustificationBuilderView({
                 </div>
                 <DotScale
                   variant="pressed"
-                  align="edges"
                   label={`Claim ${claimNumber} classification`}
                   options={CLASSIFICATION_OPTIONS}
                   value={claim.classification}

@@ -109,3 +109,6 @@ New coverage:
   claim and renumber live as either list changes, so the claim headings, the
   justification output, the objective claims list and the required-field
   checklist all carry the same combined numbers.
+- Each rating scale puts every label in the same grid cell as its dot, so the
+  label sits centred under its own circle on the line at any card width, in
+  every section (claim accuracy, classification and the final ratings).
