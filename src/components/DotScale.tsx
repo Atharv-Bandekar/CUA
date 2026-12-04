@@ -55,7 +55,7 @@ export function DotScale<T extends string>({
                 aria-pressed={isRadio ? undefined : selected}
                 aria-label={isRadio ? `${option.value} ${option.label}` : undefined}
                 onClick={() => onChange(option.value)}
-                className="flex h-6 w-6 items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none"
+                className="relative flex h-6 w-6 items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none"
               >
                 <span
                   className={

@@ -120,3 +120,5 @@ New coverage:
   the justification "I have rated the response as completely accurate, as
   claims made by the agent have been verified using its logs, content and
   screenshots in them." World Fact Correctness keeps the field as it is.
+- The rating track line no longer cuts across the circles: it is drawn behind
+  the dots (which paint above it) and only shows between them.
