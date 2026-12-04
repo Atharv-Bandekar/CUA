@@ -87,9 +87,10 @@ export function requiredTaskCompletionFields(state: TaskCompletionState): Requir
 
 /**
  * World Fact Correctness and Account Factuality share one rule set: for every
- * claim its text, accuracy, classification, justification and each of its
- * sources, then the section rating and final justification. No claim is
- * required: a task can have nothing to check in one of the two sections.
+ * claim its text, accuracy, classification, justification, at least one source
+ * and then every source's text, then the section rating and final
+ * justification. No claim is required: a task can have nothing to check in one
+ * of the two sections.
  */
 export function requiredFactualityFields(state: FactualAccuracyState): RequiredField[] {
   const fields: RequiredField[] = [];
@@ -118,6 +119,13 @@ export function requiredFactualityFields(state: FactualAccuracyState): RequiredF
       fields.push({
         id: `factuality.claim.${index}.justification`,
         label: `Claim ${index + 1} justification`,
+      });
+    }
+
+    if (claim.sources.length === 0) {
+      fields.push({
+        id: `factuality.claim.${index}.sources`,
+        label: `Claim ${index + 1} source`,
       });
     }
 

@@ -126,6 +126,16 @@ describe('requiredFactualityFields', () => {
     expect(missing).toEqual([]);
   });
 
+  it('asks for at least one source on every claim', () => {
+    const missing = requiredFactualityFields({
+      claims: [{ ...completeFactuality.claims[0], sources: [] }],
+      finalRating: '5/5',
+      finalJustification: 'Checked.',
+    });
+
+    expect(missing).toEqual([{ id: 'factuality.claim.0.sources', label: 'Claim 1 source' }]);
+  });
+
   it('flags the claim text, accuracy, classification, justification and every source', () => {
     const missing = requiredFactualityFields({
       claims: [

@@ -101,3 +101,7 @@ New coverage:
   and the matching input carries a `Required` badge and a warning ring.
 - Clear All asks for confirmation (`Clear anyway` / `Cancel`) in a row under the
   header title, so an accidental tap no longer wipes the worksheet.
+- `Add Source` now sits under the claim's source rows in both factuality
+  windows, so a source can be added without scrolling back to the heading.
+- Every claim needs at least one source: a claim with none is flagged in the
+  banner and in the copy confirmation until a source row exists and is filled.

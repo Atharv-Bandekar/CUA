@@ -249,16 +249,9 @@ export function JustificationBuilderView({
               </div>
 
               <div>
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
                   <span className="field-title">Sources</span>
-                  <button
-                    type="button"
-                    className="add-button"
-                    onClick={() => addSource(index)}
-                  >
-                    <Plus aria-hidden="true" size={14} />
-                    Add Source
-                  </button>
+                  {needs(`factuality.claim.${index}.sources`) ? <RequiredBadge /> : null}
                 </div>
 
                 {claim.sources.length > 0 && (
@@ -294,6 +287,23 @@ export function JustificationBuilderView({
                     ))}
                   </ul>
                 )}
+
+                {needs(`factuality.claim.${index}.sources`) ? (
+                  <p className="mt-3 text-[12px] text-warn">
+                    Add at least one source for this claim.
+                  </p>
+                ) : null}
+
+                <div className="mt-3">
+                  <button
+                    type="button"
+                    className="add-button"
+                    onClick={() => addSource(index)}
+                  >
+                    <Plus aria-hidden="true" size={14} />
+                    Add Source
+                  </button>
+                </div>
               </div>
             </li>
           ))}
