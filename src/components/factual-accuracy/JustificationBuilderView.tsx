@@ -52,12 +52,17 @@ export function JustificationBuilderView({
   title,
   description,
 }: JustificationBuilderViewProps) {
-  const factuality = useEvaluationStore()[section];
+  const appState = useEvaluationStore();
+  const factuality = appState[section];
   const claims = factuality.claims;
-  const justificationOutput = formatJustificationBuilder(factuality);
-  const objectiveClaimsOutput = formatObjectiveClaimsList(claims);
+  // World fact claims carry on from every account factuality claim, so both
+  // outputs match the combined claim list the reviewer pastes into the task.
+  const firstClaimNumber =
+    section === 'worldFactCorrectness' ? appState.accountFactuality.claims.length + 1 : 1;
+  const justificationOutput = formatJustificationBuilder(factuality, firstClaimNumber);
+  const objectiveClaimsOutput = formatObjectiveClaimsList(claims, firstClaimNumber);
   const justificationMissing = factuality.finalJustification.trim() === '';
-  const missing = requiredFactualityFields(factuality);
+  const missing = requiredFactualityFields(factuality, firstClaimNumber);
   const needs = (id: string): boolean => isFieldRequired(missing, id);
 
   function update(patch: Partial<FactualAccuracyState>): void {
@@ -143,19 +148,22 @@ export function JustificationBuilderView({
         </p>
       ) : (
         <ul className="flex flex-col gap-8">
-          {claims.map((claim, index) => (
+          {claims.map((claim, index) => {
+            const claimNumber = firstClaimNumber + index;
+
+            return (
             <li key={index} className="min-w-0 space-y-5">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="min-w-0 text-[24px] leading-none font-semibold text-ink">
-                  Claim {index + 1}
+                  Claim {claimNumber}
                 </h3>
                 <button
                   type="button"
                   onClick={() => removeClaim(index)}
                   className="pill-button"
-                  aria-label={`Remove claim ${index + 1}`}
+                  aria-label={`Remove claim ${claimNumber}`}
                 >
-                  Remove claim {index + 1}
+                  Remove claim {claimNumber}
                 </button>
               </div>
 
@@ -169,7 +177,7 @@ export function JustificationBuilderView({
                 <textarea
                   className="field-plain"
                   rows={2}
-                  aria-label={`Claim ${index + 1} text`}
+                  aria-label={`Claim ${claimNumber} text`}
                   placeholder="What did the response claim?"
                   value={claim.text}
                   onChange={(event) => updateClaim(index, { text: event.target.value })}
@@ -183,7 +191,7 @@ export function JustificationBuilderView({
                 </div>
                 <DotScale
                   variant="pressed"
-                  label={`Claim ${index + 1} accuracy`}
+                  label={`Claim ${claimNumber} accuracy`}
                   options={ACCURACY_OPTIONS}
                   value={claim.accuracy}
                   onChange={(accuracy) => {
@@ -205,7 +213,7 @@ export function JustificationBuilderView({
                 <DotScale
                   variant="pressed"
                   align="edges"
-                  label={`Claim ${index + 1} classification`}
+                  label={`Claim ${claimNumber} classification`}
                   options={CLASSIFICATION_OPTIONS}
                   value={claim.classification}
                   onChange={(classification) => updateClaim(index, { classification })}
@@ -222,7 +230,7 @@ export function JustificationBuilderView({
                   </div>
                   <select
                     className="predefined-select"
-                    aria-label={`Claim ${index + 1} predefined justification`}
+                    aria-label={`Claim ${claimNumber} predefined justification`}
                     value=""
                     onChange={(event) => {
                       if (event.target.value !== '') {
@@ -241,7 +249,7 @@ export function JustificationBuilderView({
                 <textarea
                   className="field-plain"
                   rows={2}
-                  aria-label={`Claim ${index + 1} justification`}
+                  aria-label={`Claim ${claimNumber} justification`}
                   placeholder="Why does this claim earn its accuracy?"
                   value={claim.justification}
                   onChange={(event) => updateClaim(index, { justification: event.target.value })}
@@ -275,7 +283,7 @@ export function JustificationBuilderView({
                           <textarea
                             rows={1}
                             className="field-plain break-all"
-                            aria-label={`Claim ${index + 1} source ${sourceIndex + 1}`}
+                            aria-label={`Claim ${claimNumber} source ${sourceIndex + 1}`}
                             placeholder="Source name or URL"
                             value={source.text}
                             onChange={(event) =>
@@ -306,7 +314,8 @@ export function JustificationBuilderView({
                 </div>
               </div>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
 

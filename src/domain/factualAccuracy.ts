@@ -156,13 +156,17 @@ export function formatClaimSummary(claims: readonly Claim[]): string {
 }
 
 /**
- * Compiles one justification builder section. Claims and their sources are
- * numbered from their array indexes, the claim tally follows them, and the
- * section rating and justification close the block.
+ * Compiles one justification builder section. Claims are numbered from
+ * `firstClaimNumber` (Account Factuality starts at 1, World Fact Correctness
+ * continues after it), their sources are numbered within each claim, the claim
+ * tally follows them, and the section rating and justification close the block.
  */
-export function formatJustificationBuilder(state: FactualAccuracyState): string {
+export function formatJustificationBuilder(
+  state: FactualAccuracyState,
+  firstClaimNumber = 1,
+): string {
   const claimBlocks = state.claims.map((claim, index) => {
-    const lines: string[] = [`Claim ${index + 1}: ${claim.text}`, ''];
+    const lines: string[] = [`Claim ${firstClaimNumber + index}: ${claim.text}`, ''];
 
     const ratingLine = classificationLine(claim);
 
@@ -191,12 +195,15 @@ export function formatJustificationBuilder(state: FactualAccuracyState): string 
 }
 
 /**
- * Objective, non-blank claims numbered from 1, one blank line apart, so each
- * claim can be copied out on its own.
+ * Objective, non-blank claims numbered from `firstClaimNumber`, one blank line
+ * apart, so each claim can be copied out on its own.
  */
-export function formatObjectiveClaimsList(claims: readonly Claim[]): string {
+export function formatObjectiveClaimsList(
+  claims: readonly Claim[],
+  firstClaimNumber = 1,
+): string {
   return claims
     .filter((claim) => claim.classification === 'Objective' && claim.text.trim() !== '')
-    .map((claim, index) => `Claim ${index + 1}: ${normalizeSingleLine(claim.text)}`)
+    .map((claim, index) => `Claim ${firstClaimNumber + index}: ${normalizeSingleLine(claim.text)}`)
     .join('\n\n');
 }

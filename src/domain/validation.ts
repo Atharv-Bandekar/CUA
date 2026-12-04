@@ -92,40 +92,44 @@ export function requiredTaskCompletionFields(state: TaskCompletionState): Requir
  * justification. No claim is required: a task can have nothing to check in one
  * of the two sections.
  */
-export function requiredFactualityFields(state: FactualAccuracyState): RequiredField[] {
+export function requiredFactualityFields(
+  state: FactualAccuracyState,
+  firstClaimNumber = 1,
+): RequiredField[] {
   const fields: RequiredField[] = [];
 
-
   state.claims.forEach((claim, index) => {
+    const claimNumber = firstClaimNumber + index;
+
     if (isBlank(claim.text)) {
-      fields.push({ id: `factuality.claim.${index}.text`, label: `Claim ${index + 1}` });
+      fields.push({ id: `factuality.claim.${index}.text`, label: `Claim ${claimNumber}` });
     }
 
     if (claim.accuracy === '') {
       fields.push({
         id: `factuality.claim.${index}.accuracy`,
-        label: `Claim ${index + 1} accuracy`,
+        label: `Claim ${claimNumber} accuracy`,
       });
     }
 
     if (claim.classification === '') {
       fields.push({
         id: `factuality.claim.${index}.classification`,
-        label: `Claim ${index + 1} classification`,
+        label: `Claim ${claimNumber} classification`,
       });
     }
 
     if (isBlank(claim.justification)) {
       fields.push({
         id: `factuality.claim.${index}.justification`,
-        label: `Claim ${index + 1} justification`,
+        label: `Claim ${claimNumber} justification`,
       });
     }
 
     if (claim.sources.length === 0) {
       fields.push({
         id: `factuality.claim.${index}.sources`,
-        label: `Claim ${index + 1} source`,
+        label: `Claim ${claimNumber} source`,
       });
     }
 
@@ -133,7 +137,7 @@ export function requiredFactualityFields(state: FactualAccuracyState): RequiredF
       if (isBlank(source.text)) {
         fields.push({
           id: `factuality.claim.${index}.source.${sourceIndex}`,
-          label: `Claim ${index + 1} source ${sourceIndex + 1}`,
+          label: `Claim ${claimNumber} source ${sourceIndex + 1}`,
         });
       }
     });

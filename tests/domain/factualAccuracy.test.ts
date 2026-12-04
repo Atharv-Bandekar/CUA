@@ -121,6 +121,14 @@ describe('formatJustificationBuilder', () => {
     expect(output).not.toContain('Claim 4');
   });
 
+  it('continues the numbering from a later first claim number', () => {
+    const output = formatJustificationBuilder(state, 6);
+
+    expect(output).toContain('Claim 6: Q3 revenue grew 12%');
+    expect(output).toContain('Claim 7: Churn improved');
+    expect(output).not.toContain('Claim 1:');
+  });
+
   it('never outputs the numeric (x/5) rating prefix', () => {
     expect(formatJustificationBuilder(state)).not.toMatch(/\d\/5/);
   });
@@ -284,6 +292,12 @@ describe('formatObjectiveClaimsList', () => {
       '',
       'Claim 2: Revenue grew 12% on renewals',
     ]);
+  });
+
+  it('starts the list at the given claim number', () => {
+    expect(formatObjectiveClaimsList(claims, 4)).toBe(
+      ['Claim 4: Revenue grew 12%', 'Claim 5: Revenue grew 12% on renewals'].join('\n\n'),
+    );
   });
 
   it('returns an empty string when no objective claims exist', () => {

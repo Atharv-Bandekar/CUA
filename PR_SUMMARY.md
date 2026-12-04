@@ -105,3 +105,7 @@ New coverage:
   windows, so a source can be added without scrolling back to the heading.
 - Every claim needs at least one source: a claim with none is flagged in the
   banner and in the copy confirmation until a source row exists and is filled.
+- World Fact Correctness claims are numbered after every Account Factuality
+  claim and renumber live as either list changes, so the claim headings, the
+  justification output, the objective claims list and the required-field
+  checklist all carry the same combined numbers.
