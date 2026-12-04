@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CLAIM_ACCURACIES,
+  CLAIM_ACCURACY_OPTIONS,
   CLAIM_CANNOT_ASSESS_JUSTIFICATIONS,
   CLAIM_JUSTIFICATION_PRESETS,
   FACTUALITY_OPTIONS,
@@ -37,13 +38,23 @@ const state: FactualAccuracyState = {
 };
 
 describe('claim accuracy options', () => {
-  it('exposes the five accuracy choices in rising order', () => {
+  it('keeps the five accuracy choices in rising order for the tally', () => {
     expect(CLAIM_ACCURACIES).toEqual([
       'Inaccurate',
       'Unsupported',
       'Disputed',
       'Accurate',
       "Can't confidently assess",
+    ]);
+  });
+
+  it('puts the weakest accuracy on the left and Accurate on the right', () => {
+    expect(CLAIM_ACCURACY_OPTIONS).toEqual([
+      { value: "Can't confidently assess", label: "Can't confidently assess" },
+      { value: 'Inaccurate', label: 'Inaccurate' },
+      { value: 'Unsupported', label: 'Unsupported' },
+      { value: 'Disputed', label: 'Disputed' },
+      { value: 'Accurate', label: 'Accurate' },
     ]);
   });
 });
@@ -59,15 +70,15 @@ describe('factuality rating options', () => {
     });
   });
 
-  it('exposes options best-first for the UI', () => {
+  it('exposes options worst-first so the best rating sits on the right', () => {
     expect(FACTUALITY_OPTIONS.map((option) => option.value)).toEqual([
-      '5/5',
-      '4/5',
-      '3/5',
-      '2/5',
       '1/5',
+      '2/5',
+      '3/5',
+      '4/5',
+      '5/5',
     ]);
-    expect(FACTUALITY_OPTIONS[0]).toEqual({ value: '5/5', label: 'Completely Accurate' });
+    expect(FACTUALITY_OPTIONS[4]).toEqual({ value: '5/5', label: 'Completely Accurate' });
   });
 
   it('renders an explicit fallback for an unselected rating', () => {

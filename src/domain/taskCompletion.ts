@@ -15,7 +15,8 @@ export const TASK_COMPLETION_RATINGS: Record<TaskCompletionRating, string> = {
   '1/5': 'Not at all Complete',
 };
 
-const TASK_COMPLETION_ORDER: readonly TaskCompletionRating[] = ['5/5', '4/5', '3/5', '2/5', '1/5'];
+/** Worst-first, so the track reads left to right from the worst rating to the best. */
+const TASK_COMPLETION_ORDER: readonly TaskCompletionRating[] = ['1/5', '2/5', '3/5', '4/5', '5/5'];
 
 export const TASK_COMPLETION_OPTIONS: readonly RatingOption<TaskCompletionRating>[] = ratingOptions(
   TASK_COMPLETION_RATINGS,

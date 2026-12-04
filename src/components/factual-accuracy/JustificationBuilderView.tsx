@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react';
 import {
-  CLAIM_ACCURACIES,
+  CLAIM_ACCURACY_OPTIONS,
   CLAIM_CLASSIFICATIONS,
   CLAIM_JUSTIFICATION_PRESETS,
   FACTUALITY_OPTIONS,
@@ -31,11 +31,6 @@ export interface JustificationBuilderViewProps {
   title: string;
   description: string;
 }
-
-const ACCURACY_OPTIONS = CLAIM_ACCURACIES.map((accuracy) => ({
-  value: accuracy,
-  label: accuracy,
-}));
 
 const CLASSIFICATION_OPTIONS = CLAIM_CLASSIFICATIONS.map((classification) => ({
   value: classification,
@@ -192,7 +187,7 @@ export function JustificationBuilderView({
                 <DotScale
                   variant="pressed"
                   label={`Claim ${claimNumber} accuracy`}
-                  options={ACCURACY_OPTIONS}
+                  options={CLAIM_ACCURACY_OPTIONS}
                   value={claim.accuracy}
                   onChange={(accuracy) => {
                     const seeded = claimJustificationForAccuracy(accuracy, section);

@@ -15,7 +15,8 @@ export const FACTUALITY_RATINGS: Record<FactualityRating, string> = {
   '1/5': 'Cannot Confidently Assess',
 };
 
-const FACTUALITY_ORDER: readonly FactualityRating[] = ['5/5', '4/5', '3/5', '2/5', '1/5'];
+/** Worst-first, so the track reads left to right from the worst rating to the best. */
+const FACTUALITY_ORDER: readonly FactualityRating[] = ['1/5', '2/5', '3/5', '4/5', '5/5'];
 
 export const FACTUALITY_OPTIONS: readonly RatingOption<FactualityRating>[] = ratingOptions(
   FACTUALITY_RATINGS,
@@ -37,7 +38,10 @@ export type ClaimAccuracy =
   | "Can't confidently assess"
   | '';
 
-/** Accuracy choices in rising order, from least to most supportable. */
+/**
+ * Accuracy choices in rising order, from least to most supportable. This is the
+ * order the claim tally prints in; the track uses CLAIM_ACCURACY_OPTIONS.
+ */
 export const CLAIM_ACCURACIES: readonly Exclude<ClaimAccuracy, ''>[] = [
   'Inaccurate',
   'Unsupported',
@@ -45,6 +49,21 @@ export const CLAIM_ACCURACIES: readonly Exclude<ClaimAccuracy, ''>[] = [
   'Accurate',
   "Can't confidently assess",
 ];
+
+/**
+ * Accuracy track order: weakest on the left and Accurate on the right, with the
+ * cannot-assess escape at the far left, mirroring the final rating scales.
+ */
+const CLAIM_ACCURACY_TRACK_ORDER: readonly Exclude<ClaimAccuracy, ''>[] = [
+  "Can't confidently assess",
+  'Inaccurate',
+  'Unsupported',
+  'Disputed',
+  'Accurate',
+];
+
+export const CLAIM_ACCURACY_OPTIONS: readonly RatingOption<Exclude<ClaimAccuracy, ''>>[] =
+  CLAIM_ACCURACY_TRACK_ORDER.map((accuracy) => ({ value: accuracy, label: accuracy }));
 
 export type FactualitySectionKind = 'worldFactCorrectness' | 'accountFactuality';
 

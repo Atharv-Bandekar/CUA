@@ -42,13 +42,13 @@ describe('task completion rating options', () => {
     });
   });
 
-  it('exposes options best-first for the UI', () => {
+  it('exposes options worst-first so the best rating sits on the right', () => {
     expect(TASK_COMPLETION_OPTIONS).toEqual([
-      { value: '5/5', label: 'Fully Complete' },
-      { value: '4/5', label: 'Mostly Complete' },
-      { value: '3/5', label: 'Partially Complete' },
-      { value: '2/5', label: 'Minimally Complete' },
       { value: '1/5', label: 'Not at all Complete' },
+      { value: '2/5', label: 'Minimally Complete' },
+      { value: '3/5', label: 'Partially Complete' },
+      { value: '4/5', label: 'Mostly Complete' },
+      { value: '5/5', label: 'Fully Complete' },
     ]);
   });
 

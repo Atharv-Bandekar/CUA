@@ -112,3 +112,7 @@ New coverage:
 - Each rating scale puts every label in the same grid cell as its dot, so the
   label sits centred under its own circle on the line at any card width, in
   every section (claim accuracy, classification and the final ratings).
+- Rating tracks read worst to best from left to right: the final ratings in
+  Task Completion, both factuality windows and Response Experience, plus the
+  claim accuracy track (cannot-assess escape at the far left, `Accurate` on the
+  right). Stored values and the copied output are unchanged.

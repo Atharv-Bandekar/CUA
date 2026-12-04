@@ -20,17 +20,17 @@ describe('response experience rating options', () => {
     });
   });
 
-  it('exposes options best-first for the UI', () => {
+  it('exposes options worst-first so the best rating sits on the right', () => {
     expect(RESPONSE_EXPERIENCE_OPTIONS[0]).toEqual({
-      value: '5/5',
-      label: 'Cannot be improved',
+      value: '1/5',
+      label: 'Horrible',
     });
     expect(RESPONSE_EXPERIENCE_OPTIONS.map((option) => option.value)).toEqual([
-      '5/5',
-      '4/5',
-      '3/5',
-      '2/5',
       '1/5',
+      '2/5',
+      '3/5',
+      '4/5',
+      '5/5',
     ]);
   });
 

@@ -15,12 +15,13 @@ export const RESPONSE_EXPERIENCE_RATINGS: Record<ResponseExperienceRating, strin
   '1/5': 'Horrible',
 };
 
+/** Worst-first, so the track reads left to right from the worst rating to the best. */
 const RESPONSE_EXPERIENCE_ORDER: readonly ResponseExperienceRating[] = [
-  '5/5',
-  '4/5',
-  '3/5',
-  '2/5',
   '1/5',
+  '2/5',
+  '3/5',
+  '4/5',
+  '5/5',
 ];
 
 export const RESPONSE_EXPERIENCE_OPTIONS: readonly RatingOption<ResponseExperienceRating>[] =

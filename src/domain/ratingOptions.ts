@@ -12,7 +12,7 @@ export interface RatingOption<T extends string> {
   label: string;
 }
 
-/** Builds a best-first option list for a UI select. */
+/** Builds the option list in the order given, so the caller picks the direction. */
 export function ratingOptions<T extends string>(
   labels: Record<T, string>,
   order: readonly T[],
