@@ -18,10 +18,10 @@ export function StatusPills({ label, value, onChange }: StatusPillsProps) {
             type="button"
             aria-pressed={selected}
             onClick={() => onChange(pill.value)}
-            className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none ${
+            className={`status-pill ${
               selected
-                ? 'border-accent bg-accent-soft text-ink'
-                : 'border-line bg-canvas text-muted hover:border-accent/50 hover:text-ink'
+                ? 'bg-panel-raised text-ink'
+                : 'bg-panel-raised/60 text-muted hover:text-ink'
             }`}
           >
             {pill.label}

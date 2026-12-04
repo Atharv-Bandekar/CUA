@@ -3,6 +3,7 @@ import { formatFinalSummary, type ResponseLabel } from '../../domain/finalSummar
 import { factualityRatingLabel } from '../../domain/factualAccuracy';
 import { responseExperienceRatingLabel } from '../../domain/responseExperience';
 import { taskCompletionRatingLabel } from '../../domain/taskCompletion';
+import type { RequiredField } from '../../domain/validation';
 import { useEvaluationStore } from '../../state/useEvaluationStore';
 import { CopyButton } from '../CopyButton';
 
@@ -40,17 +41,21 @@ export function FinalSummaryView() {
   ];
 
   const output = formatFinalSummary(state, responseLabel);
+  // A section that has not been rated is the only thing the summary can miss.
+  const missing: RequiredField[] = rows
+    .filter((row) => row.label === '[Not Rated]')
+    .map((row) => ({ id: row.id, label: `${row.name} rating` }));
 
   return (
-    <div className="flex flex-col gap-3">
-      <section className="card min-w-0 p-4">
-        <h2 className="field-label">Nudge response</h2>
-        <p className="mt-1 text-[11px] leading-relaxed text-muted">
+    <div className="flex flex-col gap-5">
+      <section className="min-w-0 space-y-3">
+        <h2 className="field-title">Nudge response</h2>
+        <p className="text-[12px] leading-relaxed text-muted">
           Which response of the pair are you scoring? This only changes the copied heading.
         </p>
 
         <div
-          className="mt-2 inline-flex overflow-hidden rounded-lg border border-line bg-canvas"
+          className="inline-flex gap-1 rounded-full bg-panel p-1"
           role="group"
           aria-label="Response being scored"
         >
@@ -60,9 +65,9 @@ export function FinalSummaryView() {
               type="button"
               aria-pressed={responseLabel === label}
               onClick={() => setResponseLabel(label)}
-              className={`min-w-[56px] px-3 py-1.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none ${
+              className={`status-pill ${
                 responseLabel === label
-                  ? 'bg-accent-soft text-ink'
+                  ? 'bg-panel-raised text-ink'
                   : 'text-muted hover:text-ink'
               }`}
             >
@@ -72,13 +77,13 @@ export function FinalSummaryView() {
         </div>
       </section>
 
-      <section className="card min-w-0 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="field-label">Response {responseLabel} Scores:</h2>
-          <CopyButton text={output} label="Copy Final Summary" />
+      <section className="min-w-0 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="field-title">Response {responseLabel} Scores:</h2>
+          <CopyButton text={output} label="Copy Final Summary" missing={missing} />
         </div>
 
-        <ul className="mt-2 space-y-1.5">
+        <ul className="space-y-1.5">
           {rows.map((row) => {
             const missing = row.label === '[Not Rated]';
 
@@ -87,8 +92,8 @@ export function FinalSummaryView() {
                 key={row.id}
                 data-testid={`summary-row-${row.id}`}
                 data-missing={missing ? 'true' : 'false'}
-                className={`flex items-start justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] ${
-                  missing ? 'border-warn/60 bg-warn/10' : 'border-line bg-canvas'
+                className={`flex items-start justify-between gap-3 rounded-[14px] px-3.5 py-3 text-[13px] ${
+                  missing ? 'bg-warn/10 ring-1 ring-warn/40' : 'bg-panel'
                 }`}
               >
                 <span className="min-w-0 break-words text-muted">{row.name}</span>
@@ -104,17 +109,14 @@ export function FinalSummaryView() {
           })}
         </ul>
 
-        <p className="mt-2 text-[11px] text-muted">
+        <p className="text-[12px] text-muted">
           Ratings sync live from the four scoring tabs. Highlighted rows still need a rating.
         </p>
       </section>
 
-      <section className="card min-w-0 p-4">
-        <h2 className="field-label">Live output</h2>
-        <pre
-          data-testid="final-summary-output"
-          className="mt-2 overflow-auto rounded-lg border border-line bg-canvas p-3 font-sans text-[11px] leading-relaxed break-words whitespace-pre-wrap text-ink"
-        >
+      <section className="min-w-0 space-y-3">
+        <h2 className="field-title">Live output</h2>
+        <pre data-testid="final-summary-output" className="output-box">
           {output}
         </pre>
       </section>

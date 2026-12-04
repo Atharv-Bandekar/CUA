@@ -6,9 +6,12 @@ import {
   type ResponseExperiencePoint,
   type ResponseExperienceState,
 } from '../../domain/responseExperience';
+import { isFieldRequired, requiredResponseExperienceFields } from '../../domain/validation';
 import { evaluationStore, useEvaluationStore } from '../../state/useEvaluationStore';
 import { CopyButton } from '../CopyButton';
 import { RemovableFieldRow } from '../RemovableFieldRow';
+import { RequiredBadge } from '../RequiredBadge';
+import { RequirementsBanner } from '../RequirementsBanner';
 import { ScaleTrack } from '../ScaleTrack';
 
 interface PointListProps {
@@ -18,6 +21,10 @@ interface PointListProps {
   ariaPrefix: string;
   points: ResponseExperiencePoint[];
   onChange: (points: ResponseExperiencePoint[]) => void;
+  /** Id prefix the required-field rules use for this list. */
+  idPrefix: string;
+  /** True while the rules still flag `id` as empty. */
+  needs: (id: string) => boolean;
 }
 
 function PointList({
@@ -27,27 +34,32 @@ function PointList({
   ariaPrefix,
   points,
   onChange,
+  idPrefix,
+  needs,
 }: PointListProps) {
   return (
-    <div className="min-w-0 space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="field-label">{legend}</h2>
+    <div className="min-w-0 space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <h2 className="field-title">{legend}</h2>
+          {needs(idPrefix) ? <RequiredBadge /> : null}
+        </div>
         <button
           type="button"
           className="add-button"
           onClick={() => onChange([...points, { text: '' }])}
         >
-          <Plus aria-hidden="true" size={12} />
+          <Plus aria-hidden="true" size={14} />
           {addLabel}
         </button>
       </div>
 
       {points.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-line px-3 py-3 text-center text-[11px] leading-relaxed text-muted">
+        <p className="rounded-[14px] border border-dashed border-line px-3 py-4 text-center text-[13px] leading-relaxed text-muted">
           Nothing listed yet.
         </p>
       ) : (
-        <ul className="space-y-1.5">
+        <ul className="space-y-3">
           {points.map((point, index) => (
             <RemovableFieldRow
               key={index}
@@ -55,20 +67,29 @@ function PointList({
               index={index + 1}
               onRemove={() => onChange(points.filter((_point, position) => position !== index))}
             >
-              <input
-                type="text"
-                className="field-input"
-                aria-label={`${ariaPrefix} ${index + 1}`}
-                placeholder={placeholder}
-                value={point.text}
-                onChange={(event) =>
-                  onChange(
-                    points.map((entry, position) =>
-                      position === index ? { text: event.target.value } : entry,
-                    ),
-                  )
-                }
-              />
+              <div
+                className={`field-card${needs(`${idPrefix}.${index}`) ? ' ring-1 ring-warn/40' : ''}`}
+              >
+                {needs(`${idPrefix}.${index}`) ? (
+                  <div className="mb-1 flex justify-end">
+                    <RequiredBadge />
+                  </div>
+                ) : null}
+                <textarea
+                  rows={1}
+                  className="field-plain mt-0"
+                  aria-label={`${ariaPrefix} ${index + 1}`}
+                  placeholder={placeholder}
+                  value={point.text}
+                  onChange={(event) =>
+                    onChange(
+                      points.map((entry, position) =>
+                        position === index ? { text: event.target.value } : entry,
+                      ),
+                    )
+                  }
+                />
+              </div>
             </RemovableFieldRow>
           ))}
         </ul>
@@ -81,15 +102,22 @@ export function ResponseExperienceView() {
   const { responseExperience } = useEvaluationStore();
   const perfect = responseExperience.rating === '5/5';
   const output = formatResponseExperience(responseExperience);
+  const missing = requiredResponseExperienceFields(responseExperience);
+  const needs = (id: string): boolean => isFieldRequired(missing, id);
 
   function update(patch: Partial<ResponseExperienceState>): void {
     evaluationStore.updateResponseExperience(patch);
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <section className="card min-w-0 space-y-3 p-4">
-        <h2 className="field-label">Response Experience</h2>
+    <div className="flex flex-col gap-5">
+      <RequirementsBanner missing={missing} />
+
+      <section className="min-w-0 space-y-3">
+        <div className="flex items-center gap-2">
+          <h2 className="field-title">Response Experience</h2>
+          {needs('responseExperience.rating') ? <RequiredBadge /> : null}
+        </div>
         <ScaleTrack
           label="Response experience rating"
           options={RESPONSE_EXPERIENCE_OPTIONS}
@@ -102,18 +130,25 @@ export function ResponseExperienceView() {
         />
 
         {perfect ? (
-          <div className="min-w-0 space-y-1.5">
-            <label htmlFor="response-experience-justification" className="field-label">
-              Justification
-            </label>
-            <textarea
-              id="response-experience-justification"
-              className="field-input resize-y"
-              rows={3}
-              placeholder="Why can this response not be improved?"
-              value={responseExperience.justification}
-              onChange={(event) => update({ justification: event.target.value })}
-            />
+          <div className="min-w-0 space-y-2 pt-2">
+            <div className="flex items-center gap-2">
+              <label htmlFor="response-experience-justification" className="field-caption">
+                Justification
+              </label>
+              {needs('responseExperience.justification') ? <RequiredBadge /> : null}
+            </div>
+            <div
+              className={`field-card${needs('responseExperience.justification') ? ' ring-1 ring-warn/40' : ''}`}
+            >
+              <textarea
+                id="response-experience-justification"
+                className="field-plain mt-0"
+                rows={3}
+                placeholder="Why can this response not be improved?"
+                value={responseExperience.justification}
+                onChange={(event) => update({ justification: event.target.value })}
+              />
+            </div>
           </div>
         ) : (
           <>
@@ -124,6 +159,8 @@ export function ResponseExperienceView() {
               placeholder="What should the response have done?"
               points={responseExperience.expectedPoints}
               onChange={(expectedPoints) => update({ expectedPoints })}
+              idPrefix="responseExperience.expected"
+              needs={needs}
             />
             <PointList
               legend="Actual"
@@ -132,21 +169,20 @@ export function ResponseExperienceView() {
               placeholder="What did the response actually do?"
               points={responseExperience.actualPoints}
               onChange={(actualPoints) => update({ actualPoints })}
+              idPrefix="responseExperience.actual"
+              needs={needs}
             />
           </>
         )}
       </section>
 
-      <section className="card min-w-0 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="field-label">Live output</h2>
-          <CopyButton text={output} label="Copy Response Experience" />
+      <section className="min-w-0 space-y-3 pt-1">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="field-title">Live output</h2>
+          <CopyButton text={output} label="Copy Response Experience" missing={missing} />
         </div>
 
-        <pre
-          data-testid="response-experience-output"
-          className="mt-2 max-h-80 overflow-auto rounded-lg border border-line bg-canvas p-3 font-sans text-[11px] leading-relaxed break-words whitespace-pre-wrap text-ink"
-        >
+        <pre data-testid="response-experience-output" className="output-box">
           {output}
         </pre>
       </section>

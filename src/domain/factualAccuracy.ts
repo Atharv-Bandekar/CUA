@@ -142,13 +142,31 @@ function classificationLine(claim: Claim): string {
 }
 
 /**
- * Compiles one justification builder section. Claims and per-claim sources are
- * numbered from their array indexes; the section rating and justification close
- * the block.
+ * Claim tally printed after the claim blocks. Every accuracy is listed, in
+ * rising order, even when its count is zero.
  */
-export function formatJustificationBuilder(state: FactualAccuracyState): string {
+export function formatClaimSummary(claims: readonly Claim[]): string {
+  const counts = CLAIM_ACCURACIES.map((accuracy) => {
+    const count = claims.filter((claim) => claim.accuracy === accuracy).length;
+
+    return `- ${count} ${accuracy}`;
+  });
+
+  return [`The response contains ${claims.length} claim(s):`, ...counts].join('\n');
+}
+
+/**
+ * Compiles one justification builder section. Claims are numbered from
+ * `firstClaimNumber` (Account Factuality starts at 1, World Fact Correctness
+ * continues after it), their sources are numbered within each claim, the claim
+ * tally follows them, and the section rating and justification close the block.
+ */
+export function formatJustificationBuilder(
+  state: FactualAccuracyState,
+  firstClaimNumber = 1,
+): string {
   const claimBlocks = state.claims.map((claim, index) => {
-    const lines: string[] = [`Claim ${index + 1}: ${claim.text}`, ''];
+    const lines: string[] = [`Claim ${firstClaimNumber + index}: ${claim.text}`, ''];
 
     const ratingLine = classificationLine(claim);
 
@@ -170,13 +188,22 @@ export function formatJustificationBuilder(state: FactualAccuracyState): string 
     `Final Justification: ${state.finalJustification}`,
   ].join('\n');
 
-  return [...claimBlocks, finalBlock].join('\n\n');
+  const summaryBlocks =
+    state.claims.length > 0 ? [formatClaimSummary(state.claims)] : [];
+
+  return [...claimBlocks, ...summaryBlocks, finalBlock].join('\n\n');
 }
 
-/** Bulleted list of objective, non-blank claims, each squeezed to one line. */
-export function formatObjectiveClaimsList(claims: readonly Claim[]): string {
+/**
+ * Objective, non-blank claims numbered from `firstClaimNumber`, one blank line
+ * apart, so each claim can be copied out on its own.
+ */
+export function formatObjectiveClaimsList(
+  claims: readonly Claim[],
+  firstClaimNumber = 1,
+): string {
   return claims
     .filter((claim) => claim.classification === 'Objective' && claim.text.trim() !== '')
-    .map((claim) => `• ${normalizeSingleLine(claim.text)}`)
-    .join('\n');
+    .map((claim, index) => `Claim ${firstClaimNumber + index}: ${normalizeSingleLine(claim.text)}`)
+    .join('\n\n');
 }
