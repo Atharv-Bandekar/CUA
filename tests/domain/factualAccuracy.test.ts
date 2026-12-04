@@ -253,8 +253,19 @@ describe('cannot-assess final justification', () => {
     );
   });
 
-  it('leaves the existing final justification alone for every other rating', () => {
+  it('seeds the account factuality justification for a completely accurate rating', () => {
+    expect(finalJustificationForRating('5/5', 'accountFactuality')).toBe(
+      'I have rated the response as completely accurate, as claims made by the agent have been verified using its logs, content and screenshots in them.',
+    );
+  });
+
+  it('leaves the world fact justification alone for a completely accurate rating', () => {
     expect(finalJustificationForRating('5/5', 'worldFactCorrectness')).toBeNull();
+  });
+
+  it('leaves the existing final justification alone for every other rating', () => {
+    expect(finalJustificationForRating('4/5', 'accountFactuality')).toBeNull();
+    expect(finalJustificationForRating('2/5', 'worldFactCorrectness')).toBeNull();
     expect(finalJustificationForRating('', 'accountFactuality')).toBeNull();
   });
 });

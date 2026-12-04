@@ -94,6 +94,20 @@ export const FINAL_CANNOT_ASSESS_JUSTIFICATIONS: Record<FactualitySectionKind, s
   accountFactuality: 'No tool call to check here.',
 };
 
+/**
+ * Final justification written when a rating means every claim held up. World
+ * fact claims are checked against outside sources, so only Account Factuality,
+ * where the agent's own logs and screenshots back each claim, seeds this text.
+ */
+export const FINAL_COMPLETELY_ACCURATE_JUSTIFICATIONS: Record<
+  FactualitySectionKind,
+  string | null
+> = {
+  worldFactCorrectness: null,
+  accountFactuality:
+    'I have rated the response as completely accurate, as claims made by the agent have been verified using its logs, content and screenshots in them.',
+};
+
 export interface ClaimSource {
   text: string;
 }
@@ -149,7 +163,15 @@ export function finalJustificationForRating(
   rating: FactualityRating | '',
   section: FactualitySectionKind,
 ): string | null {
-  return rating === '1/5' ? FINAL_CANNOT_ASSESS_JUSTIFICATIONS[section] : null;
+  if (rating === '1/5') {
+    return FINAL_CANNOT_ASSESS_JUSTIFICATIONS[section];
+  }
+
+  if (rating === '5/5') {
+    return FINAL_COMPLETELY_ACCURATE_JUSTIFICATIONS[section];
+  }
+
+  return null;
 }
 
 function normalizeSingleLine(text: string): string {

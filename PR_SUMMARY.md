@@ -116,3 +116,7 @@ New coverage:
   Task Completion, both factuality windows and Response Experience, plus the
   claim accuracy track (cannot-assess escape at the far left, `Accurate` on the
   right). Stored values and the copied output are unchanged.
+- Selecting `Completely Accurate` as the Account Factuality final rating seeds
+  the justification "I have rated the response as completely accurate, as
+  claims made by the agent have been verified using its logs, content and
+  screenshots in them." World Fact Correctness keeps the field as it is.
