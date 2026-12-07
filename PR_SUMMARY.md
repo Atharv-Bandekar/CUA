@@ -34,10 +34,14 @@
   with a single pure function, and the reviewer fills the blanks in place.
 
 ## Tests
-- `npm test` — 137 passing (11 files)
+- `npm test` — 143 passing (12 files)
 - `npm run build` — passing (271.44 kB JS / 81.36 kB gzip, 32.41 kB CSS)
 
 New coverage:
+- `tests/domain/scrollMemory.test.ts` — `clampScrollOffset` keeps a reachable
+  offset, stops at the furthest offset, refuses negatives and non-finite values,
+  falls back to the top when the window has no scroll range, and rounds to whole
+  pixels.
 - `tests/domain/taskCompletion.test.ts` — `appendInfrastructureTemplate` appends
   after existing text and behind one space, trims trailing whitespace, and starts a
   blank field with the template; with `No` the output prints only the justification,
@@ -129,3 +133,10 @@ New coverage:
   `insertClaimAfter`, so the numbering, both outputs and the cross-section world
   fact offset all follow the new array order: insert after claim 1 and the old
   claim 2 becomes claim 3.
+- **Each window reopens where it was left.** Scrolling Account Factuality
+  halfway down, visiting World Fact Correctness and coming back returns to that
+  same spot instead of the top, and the same holds for all five sections. The
+  offset is remembered per section in `src/adapters/sectionScroll.ts`, clamped by
+  the pure `clampScrollOffset` so a window whose content changed reopens as far
+  down as it now reaches. Positions live for the session only; a reload starts
+  at the top as before.

@@ -1,4 +1,9 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
+import {
+  currentScrollOffset,
+  rememberSectionScroll,
+  restoreSectionScroll,
+} from './adapters/sectionScroll';
 import { AppShell } from './components/layout/AppShell';
 import { getSection, type SectionId } from './components/layout/navigation';
 import { FinalSummaryView } from './components/final-summary/FinalSummaryView';
@@ -31,8 +36,22 @@ function renderSection(section: SectionId) {
 export default function App() {
   const [activeSection, setActiveSection] = useState<SectionId>('taskCompletion');
 
+  // Every section window returns to the place it was left, instead of the top.
+  useLayoutEffect(() => {
+    restoreSectionScroll(activeSection);
+  }, [activeSection]);
+
+  function changeSection(next: SectionId) {
+    if (next === activeSection) {
+      return;
+    }
+
+    rememberSectionScroll(activeSection, currentScrollOffset());
+    setActiveSection(next);
+  }
+
   return (
-    <AppShell activeSection={activeSection} onSectionChange={setActiveSection}>
+    <AppShell activeSection={activeSection} onSectionChange={changeSection}>
       {renderSection(activeSection)}
     </AppShell>
   );
