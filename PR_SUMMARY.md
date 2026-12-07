@@ -35,7 +35,7 @@
 
 ## Tests
 - `npm test` — 143 passing (12 files)
-- `npm run build` — passing (271.44 kB JS / 81.36 kB gzip, 32.41 kB CSS)
+- `npm run build` — passing (271.88 kB JS / 81.52 kB gzip, 32.45 kB CSS)
 
 New coverage:
 - `tests/domain/scrollMemory.test.ts` — `clampScrollOffset` keeps a reachable

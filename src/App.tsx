@@ -1,9 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
-import {
-  currentScrollOffset,
-  rememberSectionScroll,
-  restoreSectionScroll,
-} from './adapters/sectionScroll';
+import { rememberSectionScroll, restoreSectionScroll } from './adapters/sectionScroll';
 import { AppShell } from './components/layout/AppShell';
 import { getSection, type SectionId } from './components/layout/navigation';
 import { FinalSummaryView } from './components/final-summary/FinalSummaryView';
@@ -46,7 +42,7 @@ export default function App() {
       return;
     }
 
-    rememberSectionScroll(activeSection, currentScrollOffset());
+    rememberSectionScroll(activeSection);
     setActiveSection(next);
   }
 

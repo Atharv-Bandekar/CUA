@@ -7,58 +7,25 @@ import { clampScrollOffset } from '../domain/scrollMemory';
 
 const rememberedOffsets = new Map<string, number>();
 
-function getWindow(): Window | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-
-  return window;
+function currentScrollOffset(): number {
+  return Number.isFinite(window.scrollY) ? window.scrollY : 0;
 }
 
-/** Vertical offset of the document right now, or 0 when it cannot be read. */
-export function currentScrollOffset(): number {
-  const view = getWindow();
-
-  if (view === null) {
-    return 0;
-  }
-
-  return Number.isFinite(view.scrollY) ? view.scrollY : 0;
-}
-
-/** Stores where a section was left, so it can be reopened there. */
-export function rememberSectionScroll(section: string, offset: number): void {
-  rememberedOffsets.set(section, clampScrollOffset(offset, Number.MAX_SAFE_INTEGER));
-}
-
-/** The offset stored for a section; a section never visited sits at the top. */
-export function recallSectionScroll(section: string): number {
-  return rememberedOffsets.get(section) ?? 0;
-}
-
-function maxScrollOffset(view: Window): number {
-  const root = view.document.documentElement;
-
-  return Math.max(0, root.scrollHeight - view.innerHeight);
+/** Stores where a section is left now, so it can be reopened there. */
+export function rememberSectionScroll(section: string): void {
+  rememberedOffsets.set(section, currentScrollOffset());
 }
 
 /** Moves the document to the section's remembered offset, as far as it reaches. */
 export function restoreSectionScroll(section: string): void {
-  const view = getWindow();
-
-  if (view === null) {
-    return;
-  }
-
-  const target = clampScrollOffset(recallSectionScroll(section), maxScrollOffset(view));
+  const target = clampScrollOffset(
+    rememberedOffsets.get(section) ?? 0,
+    document.documentElement.scrollHeight - window.innerHeight,
+  );
 
   if (Math.abs(currentScrollOffset() - target) < 1) {
     return;
   }
 
-  try {
-    view.scrollTo(0, target);
-  } catch {
-    view.document.documentElement.scrollTop = target;
-  }
+  window.scrollTo(0, target);
 }
