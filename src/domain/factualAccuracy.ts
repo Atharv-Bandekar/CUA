@@ -140,6 +140,18 @@ export function createEmptyClaimSource(): ClaimSource {
   return { text: '' };
 }
 
+/**
+ * A copy of `claims` with a fresh empty claim inserted directly after the claim
+ * at `index`, so one statement can be split further wherever the reviewer's
+ * check reveals it needs to be. Numbering is derived from the array position,
+ * so every claim below the insertion shifts down one number.
+ */
+export function insertClaimAfter(claims: readonly Claim[], index: number): Claim[] {
+  const position = Math.min(Math.max(index + 1, 0), claims.length);
+
+  return [...claims.slice(0, position), createEmptyClaim(), ...claims.slice(position)];
+}
+
 export function factualityRatingLabel(rating: FactualityRating | ''): string {
   return ratingOptionLabel(FACTUALITY_RATINGS, rating);
 }

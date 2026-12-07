@@ -10,6 +10,7 @@ import {
   finalJustificationForRating,
   formatJustificationBuilder,
   formatObjectiveClaimsList,
+  insertClaimAfter,
   type Claim,
   type FactualAccuracyState,
 } from '../../domain/factualAccuracy';
@@ -70,6 +71,10 @@ export function JustificationBuilderView({
         position === index ? { ...claim, ...patch } : claim,
       ),
     });
+  }
+
+  function insertClaim(index: number): void {
+    update({ claims: insertClaimAfter(claims, index) });
   }
 
   function removeClaim(index: number): void {
@@ -148,18 +153,28 @@ export function JustificationBuilderView({
 
             return (
             <li key={index} className="min-w-0 space-y-5">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="min-w-0 text-[24px] leading-none font-semibold text-ink">
                   Claim {claimNumber}
                 </h3>
-                <button
-                  type="button"
-                  onClick={() => removeClaim(index)}
-                  className="pill-button"
-                  aria-label={`Remove claim ${claimNumber}`}
-                >
-                  Remove claim {claimNumber}
-                </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => insertClaim(index)}
+                    className="pill-button"
+                    aria-label={`Add claim after claim ${claimNumber}`}
+                  >
+                    Add Claim
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeClaim(index)}
+                    className="pill-button"
+                    aria-label={`Remove claim ${claimNumber}`}
+                  >
+                    Remove claim {claimNumber}
+                  </button>
+                </div>
               </div>
 
               <div

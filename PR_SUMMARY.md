@@ -34,8 +34,8 @@
   with a single pure function, and the reviewer fills the blanks in place.
 
 ## Tests
-- `npm test` — 110 passing (10 files)
-- `npm run build` — passing (265.72 kB JS / 79.96 kB gzip, 28.07 kB CSS)
+- `npm test` — 137 passing (11 files)
+- `npm run build` — passing (271.44 kB JS / 81.36 kB gzip, 32.41 kB CSS)
 
 New coverage:
 - `tests/domain/taskCompletion.test.ts` — `appendInfrastructureTemplate` appends
@@ -122,3 +122,10 @@ New coverage:
   screenshots in them." World Fact Correctness keeps the field as it is.
 - The rating track line no longer cuts across the circles: it is drawn behind
   the dots (which paint above it) and only shows between them.
+- **A claim can be split anywhere in the sequence.** Every claim carries its own
+  `Add Claim` pill that inserts a fresh claim directly after it (labelled
+  `Add claim after claim n` for assistive tech), and the `Add Claim` button under
+  the list still appends at the end. The insertion is the pure domain function
+  `insertClaimAfter`, so the numbering, both outputs and the cross-section world
+  fact offset all follow the new array order: insert after claim 1 and the old
+  claim 2 becomes claim 3.

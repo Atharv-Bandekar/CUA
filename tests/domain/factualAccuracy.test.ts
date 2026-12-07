@@ -8,11 +8,13 @@ import {
   FACTUALITY_RATINGS,
   FINAL_CANNOT_ASSESS_JUSTIFICATIONS,
   claimJustificationForAccuracy,
+  createEmptyClaim,
   factualityRatingLabel,
   finalJustificationForRating,
   formatClaimSummary,
   formatJustificationBuilder,
   formatObjectiveClaimsList,
+  insertClaimAfter,
 } from '../../src/domain/factualAccuracy';
 import type { Claim, FactualAccuracyState } from '../../src/domain/factualAccuracy';
 
@@ -267,6 +269,51 @@ describe('cannot-assess final justification', () => {
     expect(finalJustificationForRating('4/5', 'accountFactuality')).toBeNull();
     expect(finalJustificationForRating('2/5', 'worldFactCorrectness')).toBeNull();
     expect(finalJustificationForRating('', 'accountFactuality')).toBeNull();
+  });
+});
+
+describe('insertClaimAfter', () => {
+  const claims: Claim[] = ['One', 'Two', 'Three'].map((text) => ({
+    text,
+    classification: 'Objective',
+    accuracy: 'Accurate',
+    justification: '',
+    sources: [],
+  }));
+
+  it('inserts an empty claim directly after the given claim', () => {
+    const result = insertClaimAfter(claims, 0);
+
+    expect(result.map((claim) => claim.text)).toEqual(['One', '', 'Two', 'Three']);
+    expect(result[1]).toEqual(createEmptyClaim());
+  });
+
+  it('pushes the claims below the insertion down a number', () => {
+    const output = formatJustificationBuilder({
+      claims: insertClaimAfter(claims, 0),
+      finalRating: '',
+      finalJustification: '',
+    });
+
+    expect(output.indexOf('Claim 1: One')).toBeLessThan(output.indexOf('Claim 2: '));
+    expect(output).toContain('Claim 3: Two');
+    expect(output).toContain('Claim 4: Three');
+    expect(output).not.toContain('Claim 5:');
+  });
+
+  it('leaves the original claim list untouched', () => {
+    insertClaimAfter(claims, 1);
+
+    expect(claims.map((claim) => claim.text)).toEqual(['One', 'Two', 'Three']);
+  });
+
+  it('appends when the given claim is the last one', () => {
+    expect(insertClaimAfter(claims, 2).map((claim) => claim.text)).toEqual([
+      'One',
+      'Two',
+      'Three',
+      '',
+    ]);
   });
 });
 

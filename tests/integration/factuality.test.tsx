@@ -103,6 +103,30 @@ describe('factuality justification builder', () => {
     expect(screen.getByLabelText('Claim 5 text')).not.toBeNull();
   });
 
+  it('inserts a claim between existing claims and renumbers the ones below it', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await openSection(user, 'Account Factuality');
+    const addClaim = screen.getAllByRole('button', { name: 'Add Claim' })[0]!;
+    await user.click(addClaim);
+    await user.click(addClaim);
+    await user.type(screen.getByLabelText('Claim 1 text'), 'First');
+    await user.type(screen.getByLabelText('Claim 2 text'), 'Second');
+
+    await user.click(screen.getByRole('button', { name: 'Add claim after claim 1' }));
+
+    expect(screen.getByText('3 claims')).not.toBeNull();
+    expect((screen.getByLabelText('Claim 2 text') as HTMLTextAreaElement).value).toBe('');
+    expect((screen.getByLabelText('Claim 3 text') as HTMLTextAreaElement).value).toBe('Second');
+
+    await user.type(screen.getByLabelText('Claim 2 text'), 'Inserted');
+
+    const output = screen.getByTestId('factuality-output').textContent ?? '';
+    expect(output.indexOf('Claim 1: First')).toBeLessThan(output.indexOf('Claim 2: Inserted'));
+    expect(output.indexOf('Claim 2: Inserted')).toBeLessThan(output.indexOf('Claim 3: Second'));
+  });
+
   it('keeps the two factuality sections independent', async () => {
     const user = userEvent.setup();
     render(<App />);
