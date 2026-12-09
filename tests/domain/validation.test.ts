@@ -5,7 +5,8 @@ import {
   requiredResponseExperienceFields,
   requiredTaskCompletionFields,
 } from '../../src/domain/validation';
-import type { FactualAccuracyState } from '../../src/domain/factualAccuracy';
+import { numberedClaims } from '../../src/domain/factualAccuracy';
+import type { Claim, FactualAccuracyState } from '../../src/domain/factualAccuracy';
 import type { ResponseExperienceState } from '../../src/domain/responseExperience';
 import type { TaskCompletionState } from '../../src/domain/taskCompletion';
 
@@ -22,16 +23,18 @@ const completeTaskCompletion: TaskCompletionState = {
   infrastructureIssues: [],
 };
 
+const completeClaims: Claim[] = [
+  {
+    section: 'accountFactuality',
+    text: 'Revenue grew 12% in Q3.',
+    classification: 'Objective',
+    accuracy: 'Accurate',
+    justification: "Agent's log confirms it.",
+    sources: [{ text: 'CRM export' }, { text: 'https://example.com/q3' }],
+  },
+];
+
 const completeFactuality: FactualAccuracyState = {
-  claims: [
-    {
-      text: 'Revenue grew 12% in Q3.',
-      classification: 'Objective',
-      accuracy: 'Accurate',
-      justification: "Agent's log confirms it.",
-      sources: [{ text: 'CRM export' }, { text: 'https://example.com/q3' }],
-    },
-  ],
   finalRating: '5/5',
   finalJustification: 'Every claim checks out.',
 };
@@ -113,12 +116,13 @@ describe('requiredTaskCompletionFields', () => {
 
 describe('requiredFactualityFields', () => {
   it('reports nothing for a fully filled section', () => {
-    expect(requiredFactualityFields(completeFactuality)).toEqual([]);
+    expect(
+      requiredFactualityFields(numberedClaims(completeClaims, 'accountFactuality'), completeFactuality),
+    ).toEqual([]);
   });
 
   it('never asks for a claim, so a section with none can be rated', () => {
-    const missing = requiredFactualityFields({
-      claims: [],
+    const missing = requiredFactualityFields([], {
       finalRating: '5/5',
       finalJustification: 'Nothing checkable here.',
     });
@@ -126,41 +130,45 @@ describe('requiredFactualityFields', () => {
     expect(missing).toEqual([]);
   });
 
-  it('numbers the claim labels from the given first claim number', () => {
-    const missing = requiredFactualityFields(
-      {
-        claims: [{ ...completeFactuality.claims[0], text: '' }],
-        finalRating: '5/5',
-        finalJustification: 'Checked.',
-      },
-      4,
-    );
+  it('labels each claim with its worksheet number and ids the field by its place', () => {
+    const worksheet: Claim[] = [
+      completeClaims[0],
+      completeClaims[0],
+      completeClaims[0],
+      { ...completeClaims[0], text: '' },
+    ];
 
-    expect(missing).toEqual([{ id: 'factuality.claim.0.text', label: 'Claim 4' }]);
-  });
-
-  it('asks for at least one source on every claim', () => {
-    const missing = requiredFactualityFields({
-      claims: [{ ...completeFactuality.claims[0], sources: [] }],
+    const missing = requiredFactualityFields(numberedClaims(worksheet, 'accountFactuality'), {
       finalRating: '5/5',
       finalJustification: 'Checked.',
     });
+
+    expect(missing).toEqual([{ id: 'factuality.claim.3.text', label: 'Claim 4' }]);
+  });
+
+  it('asks for at least one source on every claim', () => {
+    const missing = requiredFactualityFields(
+      numberedClaims([{ ...completeClaims[0], sources: [] }], 'accountFactuality'),
+      { finalRating: '5/5', finalJustification: 'Checked.' },
+    );
 
     expect(missing).toEqual([{ id: 'factuality.claim.0.sources', label: 'Claim 1 source' }]);
   });
 
   it('flags the claim text, accuracy, classification, justification and every source', () => {
-    const missing = requiredFactualityFields({
-      claims: [
-        {
-          text: ' ',
-          classification: '',
-          accuracy: '',
-          justification: '',
-          sources: [{ text: '' }, { text: 'CRM export' }],
-        },
-        completeFactuality.claims[0],
-      ],
+    const worksheet: Claim[] = [
+      {
+        section: 'accountFactuality',
+        text: ' ',
+        classification: '',
+        accuracy: '',
+        justification: '',
+        sources: [{ text: '' }, { text: 'CRM export' }],
+      },
+      completeClaims[0],
+    ];
+
+    const missing = requiredFactualityFields(numberedClaims(worksheet, 'accountFactuality'), {
       finalRating: '',
       finalJustification: '',
     });

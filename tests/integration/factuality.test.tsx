@@ -65,7 +65,7 @@ describe('factuality justification builder', () => {
     expect(screen.getByRole('button', { name: 'Copy objective claims' })).not.toBeNull();
   });
 
-  it('numbers world fact claims after the account factuality claims as they change', async () => {
+  it('moves a claim to the other section and keeps its number', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -74,33 +74,52 @@ describe('factuality justification builder', () => {
     await user.click(addClaim);
     await user.click(addClaim);
     await user.click(addClaim);
+    await user.type(screen.getByLabelText('Claim 2 text'), 'Revenue grew in the log');
 
-    await openSection(user, 'World Fact Correctness');
-    await user.click(screen.getAllByRole('button', { name: 'Add Claim' })[0]!);
-    await user.type(screen.getByLabelText('Claim 4 text'), 'Finder reported it');
     await user.click(
-      within(screen.getByRole('group', { name: 'Claim 4 classification' })).getByRole('button', {
-        name: 'Objective',
-      }),
+      screen.getByRole('button', { name: 'Move claim 2 to World Fact Correctness' }),
     );
 
-    expect(screen.getByText('Claim 4')).not.toBeNull();
-    expect(screen.getByTestId('factuality-output').textContent).toContain('Claim 4: Finder reported it');
-    expect(screen.getByTestId('objective-claims-output').textContent).toBe(
-      'Claim 4: Finder reported it',
+    // Account keeps claims 1 and 3; the moved claim leaves a gap at 2.
+    expect(screen.getByText('2 claims')).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'Claim 1' })).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'Claim 3' })).not.toBeNull();
+    expect(screen.queryByLabelText('Claim 2 text')).toBeNull();
+    expect(screen.getByTestId('factuality-output').textContent).not.toContain(
+      'Revenue grew in the log',
     );
 
-    // A fourth account claim pushes the world fact claim one number further.
-    await openSection(user, 'Account Factuality');
-    await user.click(screen.getAllByRole('button', { name: 'Add Claim' })[0]!);
     await openSection(user, 'World Fact Correctness');
 
-    expect(screen.getByText('Claim 5')).not.toBeNull();
-    expect(screen.getByTestId('factuality-output').textContent).toContain('Claim 5: Finder reported it');
-    expect(screen.getByTestId('objective-claims-output').textContent).toBe(
-      'Claim 5: Finder reported it',
+    expect(screen.getByText('1 claim')).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'Claim 2' })).not.toBeNull();
+    expect((screen.getByLabelText('Claim 2 text') as HTMLTextAreaElement).value).toBe(
+      'Revenue grew in the log',
     );
-    expect(screen.getByLabelText('Claim 5 text')).not.toBeNull();
+    expect(screen.getByTestId('factuality-output').textContent).toContain(
+      'Claim 2: Revenue grew in the log',
+    );
+  });
+
+  it('gives a new claim the next free number, not a place after every account claim', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await openSection(user, 'Account Factuality');
+    const addClaim = screen.getAllByRole('button', { name: 'Add Claim' })[0]!;
+    await user.click(addClaim);
+    await user.click(addClaim);
+    await user.click(addClaim);
+    await user.click(
+      screen.getByRole('button', { name: 'Move claim 2 to World Fact Correctness' }),
+    );
+
+    await openSection(user, 'World Fact Correctness');
+    await user.click(screen.getAllByRole('button', { name: 'Add Claim' })[0]!);
+
+    expect(screen.getByText('2 claims')).not.toBeNull();
+    expect(screen.getByLabelText('Claim 2 text')).not.toBeNull();
+    expect(screen.getByLabelText('Claim 4 text')).not.toBeNull();
   });
 
   it('inserts a claim between existing claims and renumbers the ones below it', async () => {
@@ -204,13 +223,14 @@ describe('factuality justification builder', () => {
 
     await openSection(user, 'Account Factuality');
     await user.click(screen.getAllByRole('button', { name: 'Add Claim' })[0]!);
+    // The world claim holds number 1, so the next claim takes number 2.
     await user.click(
-      within(screen.getByRole('group', { name: 'Claim 1 accuracy' })).getByRole('button', {
+      within(screen.getByRole('group', { name: 'Claim 2 accuracy' })).getByRole('button', {
         name: "Can't confidently assess",
       }),
     );
     expect(
-      (screen.getByLabelText('Claim 1 justification') as HTMLTextAreaElement).value,
+      (screen.getByLabelText('Claim 2 justification') as HTMLTextAreaElement).value,
     ).toBe('No tool call can be checked for this claim.');
 
     await user.click(screen.getByRole('radio', { name: '1/5 Cannot Confidently Assess' }));

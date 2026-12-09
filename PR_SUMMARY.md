@@ -34,8 +34,8 @@
   with a single pure function, and the reviewer fills the blanks in place.
 
 ## Tests
-- `npm test` — 143 passing (12 files)
-- `npm run build` — passing (271.88 kB JS / 81.52 kB gzip, 32.45 kB CSS)
+- `npm test` — 150 passing (13 files)
+- `npm run build` — passing (272.97 kB JS / 81.81 kB gzip, 32.45 kB CSS)
 
 New coverage:
 - `tests/domain/scrollMemory.test.ts` — `clampScrollOffset` keeps a reachable
@@ -112,7 +112,8 @@ New coverage:
 - World Fact Correctness claims are numbered after every Account Factuality
   claim and renumber live as either list changes, so the claim headings, the
   justification output, the objective claims list and the required-field
-  checklist all carry the same combined numbers.
+  checklist all carry the same combined numbers. **Replaced in the claim
+  sequence sprint — see below.**
 - Each rating scale puts every label in the same grid cell as its dot, so the
   label sits centred under its own circle on the line at any card width, in
   every section (claim accuracy, classification and the final ratings).
@@ -130,9 +131,8 @@ New coverage:
   `Add Claim` pill that inserts a fresh claim directly after it (labelled
   `Add claim after claim n` for assistive tech), and the `Add Claim` button under
   the list still appends at the end. The insertion is the pure domain function
-  `insertClaimAfter`, so the numbering, both outputs and the cross-section world
-  fact offset all follow the new array order: insert after claim 1 and the old
-  claim 2 becomes claim 3.
+  `insertClaimAfter`, so the numbering and both outputs follow the new list
+  order: insert after claim 1 and the old claim 2 becomes claim 3.
 - **Each window reopens where it was left.** Scrolling Account Factuality
   halfway down, visiting World Fact Correctness and coming back returns to that
   same spot instead of the top, and the same holds for all five sections. The
@@ -140,3 +140,39 @@ New coverage:
   the pure `clampScrollOffset` so a window whose content changed reopens as far
   down as it now reaches. Positions live for the session only; a reload starts
   at the top as before.
+
+## Claim sequence (this sprint)
+
+- **One claim list, one numbering.** Account Factuality and World Fact
+  Correctness now read from a single `claims` list in `src/state/
+  useEvaluationStore.ts`, and each claim stores the section it is filed under.
+  A claim's number is its place in that list, so the cross-section
+  `accountFactuality.claims.length + 1` offset is gone.
+- **A moved claim keeps its number.** Every claim has a `Move to World Fact
+  Correctness` / `Move to Account Factuality` pill beside its heading
+  (`aria-label` `Move claim n to <section>`). The move changes the section and
+  nothing else, so the text, accuracy, classification, justification, sources
+  and number all stay. Account keeps its own claims in number order, which can
+  skip: with claim 2 moved away, Account reads Claim 1 and Claim 3 while World
+  Fact Correctness reads Claim 2.
+- **The sequence stays tight 1..N.** Adding a claim takes the next free number,
+  `Add Claim` after claim n inserts at that place, and removing a claim closes
+  the gap, so later claims move down one. Numbers can therefore shift when a
+  claim above them is added or removed.
+- **Objective claims keep their real numbers.** The objective claims list
+  prints each claim's worksheet number instead of renumbering the filtered
+  list, so a copied list matches the headings and the claim tally.
+- **Saved worksheets keep their numbers.** The reader accepts the new claim
+  list, and an older payload still stores claims inside each section: those
+  load account first, then world fact, which gives every claim the number it
+  already showed.
+- New domain functions, all pure: `numberedClaims`, `appendClaim`,
+  `insertClaimAfter`, `removeClaimAt`, `moveClaimToSection`, `updateClaimAt`,
+  `otherFactualitySection` and `FACTUALITY_SECTIONS`.
+- `tests/state/evaluationStore.test.ts` — an old and a new saved worksheet both
+  load with the expected sections and numbers.
+- `tests/domain/factualAccuracy.test.ts` — the sequence, the move, the insert
+  and remove shifts, and per-claim numbers in both outputs.
+- `tests/integration/factuality.test.tsx` — moving claim 2 to World Fact
+  Correctness leaves Account at Claim 1 and Claim 3, shows Claim 2 in World Fact
+  with its text, and a new claim takes the next free number.

@@ -4,13 +4,18 @@ import {
   CLAIM_CLASSIFICATIONS,
   CLAIM_JUSTIFICATION_PRESETS,
   FACTUALITY_OPTIONS,
+  appendClaim,
   claimJustificationForAccuracy,
-  createEmptyClaim,
   createEmptyClaimSource,
   finalJustificationForRating,
   formatJustificationBuilder,
   formatObjectiveClaimsList,
   insertClaimAfter,
+  moveClaimToSection,
+  numberedClaims,
+  otherFactualitySection,
+  removeClaimAt,
+  updateClaimAt,
   type Claim,
   type FactualAccuracyState,
 } from '../../domain/factualAccuracy';
@@ -38,10 +43,16 @@ const CLASSIFICATION_OPTIONS = CLAIM_CLASSIFICATIONS.map((classification) => ({
   label: classification,
 }));
 
+const SECTION_LABELS: Record<FactualitySectionKey, string> = {
+  accountFactuality: 'Account Factuality',
+  worldFactCorrectness: 'World Fact Correctness',
+};
+
 /**
  * Shared, parameterised builder for World Fact Correctness and Account
  * Factuality. Both sections mount this one component — there is no duplicated
- * claim, source or output UI.
+ * claim, source or output UI. Claims live in one worksheet-wide list, so a
+ * claim moved to the other section keeps the number it already had.
  */
 export function JustificationBuilderView({
   section,
@@ -49,68 +60,41 @@ export function JustificationBuilderView({
   description,
 }: JustificationBuilderViewProps) {
   const appState = useEvaluationStore();
-  const factuality = appState[section];
-  const claims = factuality.claims;
-  // World fact claims carry on from every account factuality claim, so both
-  // outputs match the combined claim list the reviewer pastes into the task.
-  const firstClaimNumber =
-    section === 'worldFactCorrectness' ? appState.accountFactuality.claims.length + 1 : 1;
-  const justificationOutput = formatJustificationBuilder(factuality, firstClaimNumber);
-  const objectiveClaimsOutput = formatObjectiveClaimsList(claims, firstClaimNumber);
-  const justificationMissing = factuality.finalJustification.trim() === '';
-  const missing = requiredFactualityFields(factuality, firstClaimNumber);
+  const claims = appState.claims;
+  const entries = numberedClaims(claims, section);
+  const sectionState = appState[section];
+  const moveTarget = otherFactualitySection(section);
+  const moveTargetLabel = SECTION_LABELS[moveTarget];
+  const justificationOutput = formatJustificationBuilder(entries, sectionState);
+  const objectiveClaimsOutput = formatObjectiveClaimsList(entries);
+  const justificationMissing = sectionState.finalJustification.trim() === '';
+  const missing = requiredFactualityFields(entries, sectionState);
   const needs = (id: string): boolean => isFieldRequired(missing, id);
 
-  function update(patch: Partial<FactualAccuracyState>): void {
+  function replaceClaims(next: Claim[]): void {
+    evaluationStore.updateClaims(next);
+  }
+
+  function updateSection(patch: Partial<FactualAccuracyState>): void {
     evaluationStore.updateFactuality(section, patch);
   }
 
-  function updateClaim(index: number, patch: Partial<Claim>): void {
-    update({
-      claims: claims.map((claim, position) =>
-        position === index ? { ...claim, ...patch } : claim,
-      ),
-    });
+  function updateClaim(number: number, patch: Partial<Claim>): void {
+    replaceClaims(updateClaimAt(claims, number, patch));
   }
 
-  function insertClaim(index: number): void {
-    update({ claims: insertClaimAfter(claims, index) });
+  function addSource(claim: Claim, number: number): void {
+    updateClaim(number, { sources: [...claim.sources, createEmptyClaimSource()] });
   }
 
-  function removeClaim(index: number): void {
-    update({ claims: claims.filter((_claim, position) => position !== index) });
-  }
-
-  function addSource(index: number): void {
-    const claim = claims[index];
-
-    if (claim === undefined) {
-      return;
-    }
-
-    updateClaim(index, { sources: [...claim.sources, createEmptyClaimSource()] });
-  }
-
-  function removeSource(claimIndex: number, sourceIndex: number): void {
-    const claim = claims[claimIndex];
-
-    if (claim === undefined) {
-      return;
-    }
-
-    updateClaim(claimIndex, {
+  function removeSource(claim: Claim, number: number, sourceIndex: number): void {
+    updateClaim(number, {
       sources: claim.sources.filter((_source, position) => position !== sourceIndex),
     });
   }
 
-  function updateSource(claimIndex: number, sourceIndex: number, text: string): void {
-    const claim = claims[claimIndex];
-
-    if (claim === undefined) {
-      return;
-    }
-
-    updateClaim(claimIndex, {
+  function updateSource(claim: Claim, number: number, sourceIndex: number, text: string): void {
+    updateClaim(number, {
       sources: claim.sources.map((source, position) =>
         position === sourceIndex ? { text } : source,
       ),
@@ -121,7 +105,7 @@ export function JustificationBuilderView({
     <button
       type="button"
       className="add-button"
-      onClick={() => update({ claims: [...claims, createEmptyClaim()] })}
+      onClick={() => replaceClaims(appendClaim(claims, section))}
     >
       <Plus aria-hidden="true" size={14} />
       Add Claim
@@ -134,7 +118,7 @@ export function JustificationBuilderView({
         <div className="flex items-start justify-between gap-3">
           <h2 className="min-w-0 text-[17px] leading-tight font-semibold text-ink">{title}</h2>
           <span className="shrink-0 text-[12px] text-muted">
-            {claims.length === 1 ? '1 claim' : `${claims.length} claims`}
+            {entries.length === 1 ? '1 claim' : `${entries.length} claims`}
           </span>
         </div>
         <p className="mt-1 text-[12px] leading-relaxed text-muted">{description}</p>
@@ -142,25 +126,32 @@ export function JustificationBuilderView({
 
       <RequirementsBanner missing={missing} />
 
-      {claims.length === 0 ? (
+      {entries.length === 0 ? (
         <p className="rounded-[14px] border border-dashed border-line px-3 py-6 text-center text-[13px] leading-relaxed text-muted">
           No claims yet. Add one claim at a time and rate how it holds up.
         </p>
       ) : (
         <ul className="flex flex-col gap-8">
-          {claims.map((claim, index) => {
-            const claimNumber = firstClaimNumber + index;
-
-            return (
-            <li key={index} className="min-w-0 space-y-5">
+          {entries.map(({ claim, number: claimNumber, index }) => (
+            <li key={claimNumber} className="min-w-0 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="min-w-0 text-[24px] leading-none font-semibold text-ink">
-                  Claim {claimNumber}
-                </h3>
+                <div className="flex min-w-0 flex-wrap items-center gap-3">
+                  <h3 className="min-w-0 text-[24px] leading-none font-semibold text-ink">
+                    Claim {claimNumber}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => replaceClaims(moveClaimToSection(claims, claimNumber, moveTarget))}
+                    className="pill-button"
+                    aria-label={`Move claim ${claimNumber} to ${moveTargetLabel}`}
+                  >
+                    Move to {moveTargetLabel}
+                  </button>
+                </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => insertClaim(index)}
+                    onClick={() => replaceClaims(insertClaimAfter(claims, claimNumber))}
                     className="pill-button"
                     aria-label={`Add claim after claim ${claimNumber}`}
                   >
@@ -168,7 +159,7 @@ export function JustificationBuilderView({
                   </button>
                   <button
                     type="button"
-                    onClick={() => removeClaim(index)}
+                    onClick={() => replaceClaims(removeClaimAt(claims, claimNumber))}
                     className="pill-button"
                     aria-label={`Remove claim ${claimNumber}`}
                   >
@@ -190,7 +181,7 @@ export function JustificationBuilderView({
                   aria-label={`Claim ${claimNumber} text`}
                   placeholder="What did the response claim?"
                   value={claim.text}
-                  onChange={(event) => updateClaim(index, { text: event.target.value })}
+                  onChange={(event) => updateClaim(claimNumber, { text: event.target.value })}
                 />
               </div>
 
@@ -208,7 +199,7 @@ export function JustificationBuilderView({
                     const seeded = claimJustificationForAccuracy(accuracy, section);
 
                     updateClaim(
-                      index,
+                      claimNumber,
                       seeded === null ? { accuracy } : { accuracy, justification: seeded },
                     );
                   }}
@@ -225,7 +216,7 @@ export function JustificationBuilderView({
                   label={`Claim ${claimNumber} classification`}
                   options={CLASSIFICATION_OPTIONS}
                   value={claim.classification}
-                  onChange={(classification) => updateClaim(index, { classification })}
+                  onChange={(classification) => updateClaim(claimNumber, { classification })}
                 />
               </div>
 
@@ -243,7 +234,7 @@ export function JustificationBuilderView({
                     value=""
                     onChange={(event) => {
                       if (event.target.value !== '') {
-                        updateClaim(index, { justification: event.target.value });
+                        updateClaim(claimNumber, { justification: event.target.value });
                       }
                     }}
                   >
@@ -261,7 +252,7 @@ export function JustificationBuilderView({
                   aria-label={`Claim ${claimNumber} justification`}
                   placeholder="Why does this claim earn its accuracy?"
                   value={claim.justification}
-                  onChange={(event) => updateClaim(index, { justification: event.target.value })}
+                  onChange={(event) => updateClaim(claimNumber, { justification: event.target.value })}
                 />
               </div>
 
@@ -278,7 +269,7 @@ export function JustificationBuilderView({
                         key={sourceIndex}
                         label="source"
                         index={sourceIndex + 1}
-                        onRemove={() => removeSource(index, sourceIndex)}
+                        onRemove={() => removeSource(claim, claimNumber, sourceIndex)}
                       >
                         <div
                           className={`field-card${needs(`factuality.claim.${index}.source.${sourceIndex}`) ? ' ring-1 ring-warn/40' : ''}`}
@@ -296,7 +287,7 @@ export function JustificationBuilderView({
                             placeholder="Source name or URL"
                             value={source.text}
                             onChange={(event) =>
-                              updateSource(index, sourceIndex, event.target.value)
+                              updateSource(claim, claimNumber, sourceIndex, event.target.value)
                             }
                           />
                         </div>
@@ -315,7 +306,7 @@ export function JustificationBuilderView({
                   <button
                     type="button"
                     className="add-button"
-                    onClick={() => addSource(index)}
+                    onClick={() => addSource(claim, claimNumber)}
                   >
                     <Plus aria-hidden="true" size={14} />
                     Add Source
@@ -323,8 +314,7 @@ export function JustificationBuilderView({
                 </div>
               </div>
             </li>
-            );
-          })}
+          ))}
         </ul>
       )}
 
@@ -338,11 +328,11 @@ export function JustificationBuilderView({
         <ScaleTrack
           label="Final rating"
           options={FACTUALITY_OPTIONS}
-          value={factuality.finalRating}
+          value={sectionState.finalRating}
           onChange={(finalRating) => {
             const seeded = finalJustificationForRating(finalRating, section);
 
-            update(
+            updateSection(
               seeded === null ? { finalRating } : { finalRating, finalJustification: seeded },
             );
           }}
@@ -365,8 +355,8 @@ export function JustificationBuilderView({
             className={`field-plain ${justificationMissing ? 'border-b border-warn/70 pb-1' : ''}`}
             rows={3}
             placeholder="Summarise the factuality of the response."
-            value={factuality.finalJustification}
-            onChange={(event) => update({ finalJustification: event.target.value })}
+            value={sectionState.finalJustification}
+            onChange={(event) => updateSection({ finalJustification: event.target.value })}
           />
         </div>
         {justificationMissing && (
@@ -379,7 +369,7 @@ export function JustificationBuilderView({
       <section className="min-w-0 space-y-3 pt-1">
         <div className="flex items-start justify-between gap-3">
           <p className="min-w-0 pt-1 text-[15px] leading-snug font-semibold break-words text-ink">
-            {justificationMissing ? 'Justification output' : factuality.finalJustification}
+            {justificationMissing ? 'Justification output' : sectionState.finalJustification}
           </p>
           <CopyButton text={justificationOutput} label="Copy justification" missing={missing} />
         </div>

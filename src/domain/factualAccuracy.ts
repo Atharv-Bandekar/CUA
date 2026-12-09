@@ -67,6 +67,17 @@ export const CLAIM_ACCURACY_OPTIONS: readonly RatingOption<Exclude<ClaimAccuracy
 
 export type FactualitySectionKind = 'worldFactCorrectness' | 'accountFactuality';
 
+/** Both sections, account first: the order a worksheet is read in. */
+export const FACTUALITY_SECTIONS: readonly FactualitySectionKind[] = [
+  'accountFactuality',
+  'worldFactCorrectness',
+];
+
+/** The section a claim moves to when it leaves the given one. */
+export function otherFactualitySection(section: FactualitySectionKind): FactualitySectionKind {
+  return section === 'accountFactuality' ? 'worldFactCorrectness' : 'accountFactuality';
+}
+
 /** Accuracy value that rules out any checkable justification. */
 export const CANNOT_ASSESS_ACCURACY: Exclude<ClaimAccuracy, ''> = "Can't confidently assess";
 
@@ -113,6 +124,11 @@ export interface ClaimSource {
 }
 
 export interface Claim {
+  /**
+   * Section the claim is filed under. Moving a claim changes this field and
+   * nothing else, so the claim keeps its number.
+   */
+  section: FactualitySectionKind;
   text: string;
   classification: ClaimClassification;
   accuracy: ClaimAccuracy;
@@ -120,14 +136,24 @@ export interface Claim {
   sources: ClaimSource[];
 }
 
+/** Rating and closing justification of one factuality section. */
 export interface FactualAccuracyState {
-  claims: Claim[];
   finalRating: FactualityRating | '';
   finalJustification: string;
 }
 
-export function createEmptyClaim(): Claim {
+/** A claim with its number in the worksheet and its place inside one section. */
+export interface NumberedClaim {
+  claim: Claim;
+  /** 1-based number in the whole worksheet sequence; both outputs print it. */
+  number: number;
+  /** 0-based position inside its own section; required-field ids use it. */
+  index: number;
+}
+
+export function createEmptyClaim(section: FactualitySectionKind): Claim {
   return {
+    section,
     text: '',
     classification: '',
     accuracy: '',
@@ -141,15 +167,76 @@ export function createEmptyClaimSource(): ClaimSource {
 }
 
 /**
- * A copy of `claims` with a fresh empty claim inserted directly after the claim
- * at `index`, so one statement can be split further wherever the reviewer's
- * check reveals it needs to be. Numbering is derived from the array position,
- * so every claim below the insertion shifts down one number.
+ * The claims filed under `section`, in worksheet order, each carrying the
+ * number of its place in the whole sequence. Both outputs and every heading
+ * print that number, so a claim moved between sections keeps the number the
+ * reviewer already wrote down.
  */
-export function insertClaimAfter(claims: readonly Claim[], index: number): Claim[] {
-  const position = Math.min(Math.max(index + 1, 0), claims.length);
+export function numberedClaims(
+  claims: readonly Claim[],
+  section: FactualitySectionKind,
+): NumberedClaim[] {
+  const entries: NumberedClaim[] = [];
 
-  return [...claims.slice(0, position), createEmptyClaim(), ...claims.slice(position)];
+  claims.forEach((claim, position) => {
+    if (claim.section === section) {
+      entries.push({ claim, number: position + 1, index: entries.length });
+    }
+  });
+
+  return entries;
+}
+
+function positionOf(number: number, length: number): number {
+  return Math.min(Math.max(number - 1, 0), Math.max(length - 1, 0));
+}
+
+/** A copy with an empty claim added at the end of the given section. */
+export function appendClaim(claims: readonly Claim[], section: FactualitySectionKind): Claim[] {
+  return [...claims, createEmptyClaim(section)];
+}
+
+/** A copy with `patch` applied to the claim numbered `number`. */
+export function updateClaimAt(
+  claims: readonly Claim[],
+  number: number,
+  patch: Partial<Claim>,
+): Claim[] {
+  const position = positionOf(number, claims.length);
+
+  return claims.map((claim, index) => (index === position ? { ...claim, ...patch } : claim));
+}
+
+/**
+ * A copy with a fresh empty claim inserted directly after the claim numbered
+ * `number`, filed under the same section. Every later claim takes one number
+ * higher, in both sections at once.
+ */
+export function insertClaimAfter(claims: readonly Claim[], number: number): Claim[] {
+  const position = Math.min(Math.max(number, 0), claims.length);
+  const anchor = claims[position - 1];
+  const section = anchor === undefined ? 'accountFactuality' : anchor.section;
+
+  return [...claims.slice(0, position), createEmptyClaim(section), ...claims.slice(position)];
+}
+
+/** A copy without the claim numbered `number`; every later claim moves up one. */
+export function removeClaimAt(claims: readonly Claim[], number: number): Claim[] {
+  const position = positionOf(number, claims.length);
+
+  return claims.filter((_claim, index) => index !== position);
+}
+
+/**
+ * Files the claim numbered `number` under `section`. Its place in the sequence
+ * is unchanged, so its number does not change.
+ */
+export function moveClaimToSection(
+  claims: readonly Claim[],
+  number: number,
+  section: FactualitySectionKind,
+): Claim[] {
+  return updateClaimAt(claims, number, { section });
 }
 
 export function factualityRatingLabel(rating: FactualityRating | ''): string {
@@ -209,17 +296,17 @@ export function formatClaimSummary(claims: readonly Claim[]): string {
 }
 
 /**
- * Compiles one justification builder section. Claims are numbered from
- * `firstClaimNumber` (Account Factuality starts at 1, World Fact Correctness
- * continues after it), their sources are numbered within each claim, the claim
- * tally follows them, and the section rating and justification close the block.
+ * Compiles one justification builder section from its numbered claims: each
+ * claim prints its worksheet number, its sources are numbered within the claim,
+ * the section's claim tally follows them, and the rating and final
+ * justification close the block.
  */
 export function formatJustificationBuilder(
+  entries: readonly NumberedClaim[],
   state: FactualAccuracyState,
-  firstClaimNumber = 1,
 ): string {
-  const claimBlocks = state.claims.map((claim, index) => {
-    const lines: string[] = [`Claim ${firstClaimNumber + index}: ${claim.text}`, ''];
+  const claimBlocks = entries.map(({ claim, number }) => {
+    const lines: string[] = [`Claim ${number}: ${claim.text}`, ''];
 
     const ratingLine = classificationLine(claim);
 
@@ -242,21 +329,18 @@ export function formatJustificationBuilder(
   ].join('\n');
 
   const summaryBlocks =
-    state.claims.length > 0 ? [formatClaimSummary(state.claims)] : [];
+    entries.length > 0 ? [formatClaimSummary(entries.map((entry) => entry.claim))] : [];
 
   return [...claimBlocks, ...summaryBlocks, finalBlock].join('\n\n');
 }
 
 /**
- * Objective, non-blank claims numbered from `firstClaimNumber`, one blank line
- * apart, so each claim can be copied out on its own.
+ * Objective, non-blank claims each printed with its own worksheet number, one
+ * blank line apart, so each claim can be copied out on its own.
  */
-export function formatObjectiveClaimsList(
-  claims: readonly Claim[],
-  firstClaimNumber = 1,
-): string {
-  return claims
-    .filter((claim) => claim.classification === 'Objective' && claim.text.trim() !== '')
-    .map((claim, index) => `Claim ${firstClaimNumber + index}: ${normalizeSingleLine(claim.text)}`)
+export function formatObjectiveClaimsList(entries: readonly NumberedClaim[]): string {
+  return entries
+    .filter(({ claim }) => claim.classification === 'Objective' && claim.text.trim() !== '')
+    .map(({ claim, number }) => `Claim ${number}: ${normalizeSingleLine(claim.text)}`)
     .join('\n\n');
 }

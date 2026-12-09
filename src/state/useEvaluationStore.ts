@@ -7,10 +7,12 @@ import {
   CLAIM_ACCURACIES,
   CLAIM_CLASSIFICATIONS,
   FACTUALITY_OPTIONS,
+  FACTUALITY_SECTIONS,
   type Claim,
   type ClaimSource,
   type FactualAccuracyState,
   type FactualityRating,
+  type FactualitySectionKind,
 } from '../domain/factualAccuracy';
 import {
   RESPONSE_EXPERIENCE_OPTIONS,
@@ -30,10 +32,16 @@ import { getDefaultStorage, type StorageLike } from './storage';
 export const EVALUATION_STORAGE_KEY = 'ba.evaluation.v1';
 export const UNDO_WINDOW_MS = 5_000;
 
-export type FactualitySectionKey = 'worldFactCorrectness' | 'accountFactuality';
+export type FactualitySectionKey = FactualitySectionKind;
 
 export interface EvaluationState {
   taskCompletion: TaskCompletionState;
+  /**
+   * One list of claims for both factuality sections; each claim names its own
+   * section. A claim's number is its place in this list, so moving a claim
+   * between sections keeps its number.
+   */
+  claims: Claim[];
   worldFactCorrectness: FactualAccuracyState;
   accountFactuality: FactualAccuracyState;
   responseExperience: ResponseExperienceState;
@@ -49,6 +57,7 @@ export interface EvaluationStore {
   getUndoState(): UndoState;
   subscribe(listener: (state: EvaluationState) => void): () => void;
   updateTaskCompletion(patch: Partial<TaskCompletionState>): void;
+  updateClaims(claims: Claim[]): void;
   updateFactuality(section: FactualitySectionKey, patch: Partial<FactualAccuracyState>): void;
   updateResponseExperience(patch: Partial<ResponseExperienceState>): void;
   clearAll(): void;
@@ -78,7 +87,6 @@ export function createEmptyTaskCompletionState(): TaskCompletionState {
 
 export function createEmptyFactualAccuracyState(): FactualAccuracyState {
   return {
-    claims: [],
     finalRating: '',
     finalJustification: '',
   };
@@ -96,6 +104,7 @@ export function createEmptyResponseExperienceState(): ResponseExperienceState {
 export function createEmptyEvaluationState(): EvaluationState {
   return {
     taskCompletion: createEmptyTaskCompletionState(),
+    claims: [],
     worldFactCorrectness: createEmptyFactualAccuracyState(),
     accountFactuality: createEmptyFactualAccuracyState(),
     responseExperience: createEmptyResponseExperienceState(),
@@ -133,7 +142,7 @@ function readSources(value: unknown): ClaimSource[] {
   );
 }
 
-function readClaims(value: unknown): Claim[] {
+function readClaims(value: unknown, fallbackSection: FactualitySectionKind): Claim[] {
   if (!Array.isArray(value)) {
     return [];
   }
@@ -145,6 +154,7 @@ function readClaims(value: unknown): Claim[] {
 
     return [
       {
+        section: isOneOf(entry.section, FACTUALITY_SECTIONS) ? entry.section : fallbackSection,
         text: readString(entry.text),
         classification: isOneOf(entry.classification, CLAIM_CLASSIFICATIONS)
           ? entry.classification
@@ -212,10 +222,14 @@ function readFactualAccuracy(value: unknown): FactualAccuracyState {
   }
 
   return {
-    claims: readClaims(value.claims),
     finalRating: isOneOf(value.finalRating, FACTUALITY_VALUES) ? value.finalRating : '',
     finalJustification: readString(value.finalJustification),
   };
+}
+
+/** Claims stored inside one section by an earlier build, which had no section field. */
+function readSectionClaims(value: unknown, section: FactualitySectionKind): Claim[] {
+  return isRecord(value) ? readClaims(value.claims, section) : [];
 }
 
 function readPoints(value: unknown): ResponseExperiencePoint[] {
@@ -260,6 +274,15 @@ function parseStoredEvaluation(raw: string | null): EvaluationState | null {
 
   return {
     taskCompletion: readTaskCompletion(parsed.taskCompletion),
+    // Saved worksheets from an earlier build keep their claims inside each
+    // section, account first. Reading them in that order gives every claim the
+    // number it already had on screen.
+    claims: Array.isArray(parsed.claims)
+      ? readClaims(parsed.claims, 'accountFactuality')
+      : [
+          ...readSectionClaims(parsed.accountFactuality, 'accountFactuality'),
+          ...readSectionClaims(parsed.worldFactCorrectness, 'worldFactCorrectness'),
+        ],
     worldFactCorrectness: readFactualAccuracy(parsed.worldFactCorrectness),
     accountFactuality: readFactualAccuracy(parsed.accountFactuality),
     responseExperience: readResponseExperience(parsed.responseExperience),
@@ -338,6 +361,10 @@ export function createEvaluationStore(options: EvaluationStoreOptions = {}): Eva
     commit({ ...state, taskCompletion: { ...state.taskCompletion, ...patch } });
   }
 
+  function updateClaims(claims: Claim[]): void {
+    commit({ ...state, claims });
+  }
+
   function updateFactuality(
     section: FactualitySectionKey,
     patch: Partial<FactualAccuracyState>,
@@ -402,6 +429,7 @@ export function createEvaluationStore(options: EvaluationStoreOptions = {}): Eva
     getUndoState,
     subscribe,
     updateTaskCompletion,
+    updateClaims,
     updateFactuality,
     updateResponseExperience,
     clearAll,

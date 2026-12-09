@@ -4,7 +4,7 @@
  * rows the reviewer keeps adding. Pure TypeScript only — no React, DOM or
  * browser APIs.
  */
-import type { FactualAccuracyState } from './factualAccuracy';
+import type { FactualAccuracyState, NumberedClaim } from './factualAccuracy';
 import type { ResponseExperienceState } from './responseExperience';
 import type { TaskCompletionState } from './taskCompletion';
 
@@ -90,16 +90,16 @@ export function requiredTaskCompletionFields(state: TaskCompletionState): Requir
  * claim its text, accuracy, classification, justification, at least one source
  * and then every source's text, then the section rating and final
  * justification. No claim is required: a task can have nothing to check in one
- * of the two sections.
+ * of the two sections. Labels carry the claim's worksheet number; ids use its
+ * place inside the section.
  */
 export function requiredFactualityFields(
+  entries: readonly NumberedClaim[],
   state: FactualAccuracyState,
-  firstClaimNumber = 1,
 ): RequiredField[] {
   const fields: RequiredField[] = [];
 
-  state.claims.forEach((claim, index) => {
-    const claimNumber = firstClaimNumber + index;
+  entries.forEach(({ claim, number: claimNumber, index }) => {
 
     if (isBlank(claim.text)) {
       fields.push({ id: `factuality.claim.${index}.text`, label: `Claim ${claimNumber}` });

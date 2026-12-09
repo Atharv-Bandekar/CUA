@@ -6,7 +6,9 @@ import {
   CLAIM_JUSTIFICATION_PRESETS,
   FACTUALITY_OPTIONS,
   FACTUALITY_RATINGS,
+  FACTUALITY_SECTIONS,
   FINAL_CANNOT_ASSESS_JUSTIFICATIONS,
+  appendClaim,
   claimJustificationForAccuracy,
   createEmptyClaim,
   factualityRatingLabel,
@@ -15,29 +17,53 @@ import {
   formatJustificationBuilder,
   formatObjectiveClaimsList,
   insertClaimAfter,
+  moveClaimToSection,
+  numberedClaims,
+  otherFactualitySection,
+  removeClaimAt,
+  updateClaimAt,
 } from '../../src/domain/factualAccuracy';
-import type { Claim, FactualAccuracyState } from '../../src/domain/factualAccuracy';
+import type {
+  Claim,
+  FactualAccuracyState,
+  FactualitySectionKind,
+} from '../../src/domain/factualAccuracy';
+
+function claim(
+  section: FactualitySectionKind,
+  text: string,
+  overrides: Partial<Claim> = {},
+): Claim {
+  return {
+    section,
+    text,
+    classification: 'Objective',
+    accuracy: 'Accurate',
+    justification: '',
+    sources: [],
+    ...overrides,
+  };
+}
+
+const claims: Claim[] = [
+  claim('accountFactuality', 'Q3 revenue grew 12%', {
+    justification: 'Matches the 10-K filing.',
+    sources: [{ text: '10-K filing' }, { text: 'Earnings call' }],
+  }),
+  claim('accountFactuality', 'Churn improved', {
+    classification: 'Subjective',
+    accuracy: 'Inaccurate',
+    justification: 'Churn was flat quarter over quarter.',
+    sources: [{ text: 'CRM export' }],
+  }),
+];
 
 const state: FactualAccuracyState = {
-  claims: [
-    {
-      text: 'Q3 revenue grew 12%',
-      classification: 'Objective',
-      accuracy: 'Accurate',
-      justification: 'Matches the 10-K filing.',
-      sources: [{ text: '10-K filing' }, { text: 'Earnings call' }],
-    },
-    {
-      text: 'Churn improved',
-      classification: 'Subjective',
-      accuracy: 'Inaccurate',
-      justification: 'Churn was flat quarter over quarter.',
-      sources: [{ text: 'CRM export' }],
-    },
-  ],
   finalRating: '4/5',
   finalJustification: 'One claim was off.',
 };
+
+const accountEntries = numberedClaims(claims, 'accountFactuality');
 
 describe('claim accuracy options', () => {
   it('keeps the five accuracy choices in rising order for the tally', () => {
@@ -89,9 +115,125 @@ describe('factuality rating options', () => {
   });
 });
 
+describe('the claim sequence', () => {
+  it('numbers each claim from its place in the one worksheet list', () => {
+    const worksheet: Claim[] = [
+      claim('accountFactuality', 'One'),
+      claim('worldFactCorrectness', 'Two'),
+      claim('accountFactuality', 'Three'),
+    ];
+
+    expect(numberedClaims(worksheet, 'accountFactuality')).toEqual([
+      { claim: worksheet[0], number: 1, index: 0 },
+      { claim: worksheet[2], number: 3, index: 1 },
+    ]);
+    expect(numberedClaims(worksheet, 'worldFactCorrectness')).toEqual([
+      { claim: worksheet[1], number: 2, index: 0 },
+    ]);
+  });
+
+  it('files a moved claim under the other section and keeps its number', () => {
+    const worksheet: Claim[] = [
+      claim('accountFactuality', 'One'),
+      claim('accountFactuality', 'Two'),
+      claim('accountFactuality', 'Three'),
+    ];
+
+    const moved = moveClaimToSection(worksheet, 2, 'worldFactCorrectness');
+
+    expect(numberedClaims(moved, 'accountFactuality').map((entry) => entry.number)).toEqual([
+      1, 3,
+    ]);
+    expect(numberedClaims(moved, 'worldFactCorrectness')).toEqual([
+      { claim: moved[1], number: 2, index: 0 },
+    ]);
+    expect(moved[1]?.text).toBe('Two');
+  });
+
+  it('names the other section', () => {
+    expect(otherFactualitySection('accountFactuality')).toBe('worldFactCorrectness');
+    expect(otherFactualitySection('worldFactCorrectness')).toBe('accountFactuality');
+    expect(FACTUALITY_SECTIONS).toEqual(['accountFactuality', 'worldFactCorrectness']);
+  });
+
+  it('appends a new claim to the end of the given section', () => {
+    const added = appendClaim(claims, 'worldFactCorrectness');
+
+    expect(added).toHaveLength(3);
+    expect(added[2]).toEqual(createEmptyClaim('worldFactCorrectness'));
+  });
+
+  it('inserts an empty claim directly after the given number', () => {
+    const result = insertClaimAfter(claims, 1);
+
+    expect(result.map((entry) => entry.text)).toEqual([
+      'Q3 revenue grew 12%',
+      '',
+      'Churn improved',
+    ]);
+    expect(result[1]).toEqual(createEmptyClaim('accountFactuality'));
+  });
+
+  it('pushes every later claim down one number, in both sections', () => {
+    const worksheet: Claim[] = [
+      claim('accountFactuality', 'One'),
+      claim('worldFactCorrectness', 'Two'),
+      claim('accountFactuality', 'Three'),
+    ];
+
+    const result = insertClaimAfter(worksheet, 1);
+
+    expect(numberedClaims(result, 'worldFactCorrectness')[0]?.number).toBe(3);
+    // The fresh claim joins the section of the claim before it.
+    expect(numberedClaims(result, 'accountFactuality').map((entry) => entry.number)).toEqual([
+      1, 2, 4,
+    ]);
+  });
+
+  it('appends when the given claim is the last one', () => {
+    expect(insertClaimAfter(claims, 2).map((entry) => entry.text)).toEqual([
+      'Q3 revenue grew 12%',
+      'Churn improved',
+      '',
+    ]);
+  });
+
+  it('leaves the original claim list untouched', () => {
+    insertClaimAfter(claims, 1);
+    removeClaimAt(claims, 1);
+    moveClaimToSection(claims, 1, 'worldFactCorrectness');
+
+    expect(claims.map((entry) => entry.section)).toEqual([
+      'accountFactuality',
+      'accountFactuality',
+    ]);
+    expect(claims).toHaveLength(2);
+  });
+
+  it('removes the given claim and closes the gap', () => {
+    const worksheet: Claim[] = [
+      claim('accountFactuality', 'One'),
+      claim('accountFactuality', 'Two'),
+      claim('worldFactCorrectness', 'Three'),
+    ];
+
+    const result = removeClaimAt(worksheet, 2);
+
+    expect(result.map((entry) => entry.text)).toEqual(['One', 'Three']);
+    expect(numberedClaims(result, 'worldFactCorrectness')[0]?.number).toBe(2);
+  });
+
+  it('updates only the claim with the given number', () => {
+    const result = updateClaimAt(claims, 2, { accuracy: 'Disputed' });
+
+    expect(result[0]?.accuracy).toBe('Accurate');
+    expect(result[1]?.accuracy).toBe('Disputed');
+  });
+});
+
 describe('formatJustificationBuilder', () => {
   it('tallies the claims after they are listed and closes with the final rating', () => {
-    expect(formatJustificationBuilder(state)).toBe(
+    expect(formatJustificationBuilder(accountEntries, state)).toBe(
       [
         'Claim 1: Q3 revenue grew 12%',
         '',
@@ -119,36 +261,26 @@ describe('formatJustificationBuilder', () => {
     );
   });
 
-  it('renumbers claims dynamically from the array index', () => {
-    const output = formatJustificationBuilder({
-      ...state,
-      claims: [
-        state.claims[0],
-        { ...state.claims[0], text: 'Second claim' },
-        { ...state.claims[0], text: 'Third claim' },
-      ].filter((claim): claim is Claim => claim !== undefined),
-    });
+  it('prints each claim with its own worksheet number', () => {
+    const worksheet: Claim[] = [
+      claim('accountFactuality', 'Account one'),
+      claim('worldFactCorrectness', 'World two'),
+      claim('accountFactuality', 'Account three'),
+    ];
 
-    expect(output).toContain('Claim 1: Q3 revenue grew 12%');
-    expect(output).toContain('Claim 3: Third claim');
-    expect(output).not.toContain('Claim 4');
-  });
+    const output = formatJustificationBuilder(numberedClaims(worksheet, 'accountFactuality'), state);
 
-  it('continues the numbering from a later first claim number', () => {
-    const output = formatJustificationBuilder(state, 6);
-
-    expect(output).toContain('Claim 6: Q3 revenue grew 12%');
-    expect(output).toContain('Claim 7: Churn improved');
-    expect(output).not.toContain('Claim 1:');
+    expect(output).toContain('Claim 1: Account one');
+    expect(output).toContain('Claim 3: Account three');
+    expect(output).not.toContain('Claim 2: Account three');
   });
 
   it('never outputs the numeric (x/5) rating prefix', () => {
-    expect(formatJustificationBuilder(state)).not.toMatch(/\d\/5/);
+    expect(formatJustificationBuilder(accountEntries, state)).not.toMatch(/\d\/5/);
   });
 
   it('falls back to [Not Rated] when no final rating is selected', () => {
-    const output = formatJustificationBuilder({
-      claims: [],
+    const output = formatJustificationBuilder([], {
       finalRating: '',
       finalJustification: '',
     });
@@ -157,21 +289,15 @@ describe('formatJustificationBuilder', () => {
   });
 
   it('tallies every accuracy in rising order, zeros included', () => {
-    const claims: Claim[] = [
+    const tallyClaims: Claim[] = [
       'Inaccurate',
       'Unsupported',
       'Disputed',
       "Can't confidently assess",
       '',
-    ].map((accuracy) => ({
-      text: 'claim',
-      classification: 'Objective',
-      accuracy: accuracy as Claim['accuracy'],
-      justification: '',
-      sources: [],
-    }));
+    ].map((accuracy) => claim('accountFactuality', 'claim', { accuracy: accuracy as Claim['accuracy'] }));
 
-    expect(formatClaimSummary(claims)).toBe(
+    expect(formatClaimSummary(tallyClaims)).toBe(
       [
         'The response contains 5 claim(s):',
         '- 1 Inaccurate',
@@ -184,8 +310,7 @@ describe('formatJustificationBuilder', () => {
   });
 
   it('leaves the tally out when the section has no claims', () => {
-    const output = formatJustificationBuilder({
-      claims: [],
+    const output = formatJustificationBuilder([], {
       finalRating: '5/5',
       finalJustification: 'Nothing claimed.',
     });
@@ -194,19 +319,13 @@ describe('formatJustificationBuilder', () => {
   });
 
   it('omits source lines for a claim without sources', () => {
-    const output = formatJustificationBuilder({
-      claims: [
-        {
-          text: 'No sources yet',
-          classification: 'Objective',
-          accuracy: 'Accurate',
-          justification: 'Pending verification.',
-          sources: [],
-        },
-      ],
-      finalRating: '5/5',
-      finalJustification: 'Verified.',
-    });
+    const output = formatJustificationBuilder(
+      numberedClaims(
+        [claim('worldFactCorrectness', 'No sources yet', { justification: 'Pending verification.' })],
+        'worldFactCorrectness',
+      ),
+      { finalRating: '5/5', finalJustification: 'Verified.' },
+    );
 
     expect(output).not.toContain('Source 1:');
     expect(output).toContain('Final Rating: Completely Accurate');
@@ -272,105 +391,36 @@ describe('cannot-assess final justification', () => {
   });
 });
 
-describe('insertClaimAfter', () => {
-  const claims: Claim[] = ['One', 'Two', 'Three'].map((text) => ({
-    text,
-    classification: 'Objective',
-    accuracy: 'Accurate',
-    justification: '',
-    sources: [],
-  }));
-
-  it('inserts an empty claim directly after the given claim', () => {
-    const result = insertClaimAfter(claims, 0);
-
-    expect(result.map((claim) => claim.text)).toEqual(['One', '', 'Two', 'Three']);
-    expect(result[1]).toEqual(createEmptyClaim());
-  });
-
-  it('pushes the claims below the insertion down a number', () => {
-    const output = formatJustificationBuilder({
-      claims: insertClaimAfter(claims, 0),
-      finalRating: '',
-      finalJustification: '',
-    });
-
-    expect(output.indexOf('Claim 1: One')).toBeLessThan(output.indexOf('Claim 2: '));
-    expect(output).toContain('Claim 3: Two');
-    expect(output).toContain('Claim 4: Three');
-    expect(output).not.toContain('Claim 5:');
-  });
-
-  it('leaves the original claim list untouched', () => {
-    insertClaimAfter(claims, 1);
-
-    expect(claims.map((claim) => claim.text)).toEqual(['One', 'Two', 'Three']);
-  });
-
-  it('appends when the given claim is the last one', () => {
-    expect(insertClaimAfter(claims, 2).map((claim) => claim.text)).toEqual([
-      'One',
-      'Two',
-      'Three',
-      '',
-    ]);
-  });
-});
-
 describe('formatObjectiveClaimsList', () => {
-  const claims: Claim[] = [
-    {
-      text: 'Revenue grew 12%',
-      classification: 'Objective',
-      accuracy: 'Accurate',
-      justification: '',
-      sources: [],
-    },
-    {
-      text: 'Churn fell sharply',
-      classification: 'Subjective',
-      accuracy: 'Accurate',
-      justification: '',
-      sources: [],
-    },
-    {
-      text: '   ',
-      classification: 'Objective',
-      accuracy: 'Accurate',
-      justification: '',
-      sources: [],
-    },
-    {
-      text: 'Revenue\n  grew   12% on renewals',
-      classification: 'Objective',
-      accuracy: 'Accurate',
-      justification: '',
-      sources: [],
-    },
+  const listClaims: Claim[] = [
+    claim('accountFactuality', 'Revenue grew 12%'),
+    claim('accountFactuality', 'Churn fell sharply', { classification: 'Subjective' }),
+    claim('accountFactuality', '   '),
+    claim('accountFactuality', 'Revenue\n  grew   12% on renewals'),
   ];
 
   it('keeps only objective claims with non-blank text', () => {
-    expect(formatObjectiveClaimsList(claims)).toBe(
-      ['Claim 1: Revenue grew 12%', 'Claim 2: Revenue grew 12% on renewals'].join('\n\n'),
+    expect(formatObjectiveClaimsList(numberedClaims(listClaims, 'accountFactuality'))).toBe(
+      ['Claim 1: Revenue grew 12%', 'Claim 4: Revenue grew 12% on renewals'].join('\n\n'),
     );
   });
 
-  it('numbers each claim and leaves one blank line between them', () => {
-    expect(formatObjectiveClaimsList(claims).split('\n')).toEqual([
+  it('prints each claim with its own worksheet number', () => {
+    expect(
+      formatObjectiveClaimsList(numberedClaims(listClaims, 'accountFactuality')).split('\n'),
+    ).toEqual([
       'Claim 1: Revenue grew 12%',
       '',
-      'Claim 2: Revenue grew 12% on renewals',
+      'Claim 4: Revenue grew 12% on renewals',
     ]);
   });
 
-  it('starts the list at the given claim number', () => {
-    expect(formatObjectiveClaimsList(claims, 4)).toBe(
-      ['Claim 4: Revenue grew 12%', 'Claim 5: Revenue grew 12% on renewals'].join('\n\n'),
-    );
-  });
-
   it('returns an empty string when no objective claims exist', () => {
-    expect(formatObjectiveClaimsList([])).toBe('');
-    expect(formatObjectiveClaimsList([claims[1] as Claim])).toBe('');
+    expect(formatObjectiveClaimsList(numberedClaims([], 'accountFactuality'))).toBe('');
+    expect(
+      formatObjectiveClaimsList(
+        numberedClaims([claim('accountFactuality', 'Soft claim', { classification: 'Subjective' })], 'accountFactuality'),
+      ),
+    ).toBe('');
   });
 });
