@@ -34,8 +34,8 @@
   with a single pure function, and the reviewer fills the blanks in place.
 
 ## Tests
-- `npm test` — 150 passing (13 files)
-- `npm run build` — passing (272.97 kB JS / 81.81 kB gzip, 32.45 kB CSS)
+- `npm test` — 151 passing (13 files)
+- `npm run build` — passing (272.91 kB JS / 81.77 kB gzip, 32.45 kB CSS)
 
 New coverage:
 - `tests/domain/scrollMemory.test.ts` — `clampScrollOffset` keeps a reachable
@@ -159,20 +159,26 @@ New coverage:
   `Add Claim` after claim n inserts at that place, and removing a claim closes
   the gap, so later claims move down one. Numbers can therefore shift when a
   claim above them is added or removed.
-- **Objective claims keep their real numbers.** The objective claims list
-  prints each claim's worksheet number instead of renumbering the filtered
-  list, so a copied list matches the headings and the claim tally.
+- **Both windows print one united objective claims list.** Every objective,
+  non-blank claim from both sections is listed in worksheet order, each with
+  its own worksheet number (`formatObjectiveClaimsList`). The list is the same
+  text in Account Factuality and World Fact Correctness, so the reviewer can
+  paste it into either evaluation field as one list and still pair each entry
+  with its claim heading. A Subjective claim is left out, so the numbers skip.
 - **Saved worksheets keep their numbers.** The reader accepts the new claim
   list, and an older payload still stores claims inside each section: those
   load account first, then world fact, which gives every claim the number it
   already showed.
 - New domain functions, all pure: `numberedClaims`, `appendClaim`,
-  `insertClaimAfter`, `removeClaimAt`, `moveClaimToSection`, `updateClaimAt`,
-  `otherFactualitySection` and `FACTUALITY_SECTIONS`.
+  `insertClaimAfter(claims, number, section)`, `removeClaimAt`,
+  `moveClaimToSection`, `updateClaimAt`, `otherFactualitySection` and
+  `FACTUALITY_SECTIONS`. `numberedClaims` returns only each claim and its
+  number; section position comes from the array index.
 - `tests/state/evaluationStore.test.ts` — an old and a new saved worksheet both
   load with the expected sections and numbers.
 - `tests/domain/factualAccuracy.test.ts` — the sequence, the move, the insert
   and remove shifts, and per-claim numbers in both outputs.
 - `tests/integration/factuality.test.tsx` — moving claim 2 to World Fact
   Correctness leaves Account at Claim 1 and Claim 3, shows Claim 2 in World Fact
-  with its text, and a new claim takes the next free number.
+  with its text, a new claim takes the next free number, and both windows print
+  the same united objective claims list.

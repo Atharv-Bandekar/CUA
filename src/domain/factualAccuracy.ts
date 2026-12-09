@@ -142,13 +142,11 @@ export interface FactualAccuracyState {
   finalJustification: string;
 }
 
-/** A claim with its number in the worksheet and its place inside one section. */
+/** A claim with the number it carries in the whole worksheet. */
 export interface NumberedClaim {
   claim: Claim;
   /** 1-based number in the whole worksheet sequence; both outputs print it. */
   number: number;
-  /** 0-based position inside its own section; required-field ids use it. */
-  index: number;
 }
 
 export function createEmptyClaim(section: FactualitySectionKind): Claim {
@@ -176,15 +174,9 @@ export function numberedClaims(
   claims: readonly Claim[],
   section: FactualitySectionKind,
 ): NumberedClaim[] {
-  const entries: NumberedClaim[] = [];
-
-  claims.forEach((claim, position) => {
-    if (claim.section === section) {
-      entries.push({ claim, number: position + 1, index: entries.length });
-    }
-  });
-
-  return entries;
+  return claims
+    .map((claim, position) => ({ claim, number: position + 1 }))
+    .filter((entry) => entry.claim.section === section);
 }
 
 function positionOf(number: number, length: number): number {
@@ -209,15 +201,17 @@ export function updateClaimAt(
 
 /**
  * A copy with a fresh empty claim inserted directly after the claim numbered
- * `number`, filed under the same section. Every later claim takes one number
+ * `number` and filed under `section`. Every later claim takes one number
  * higher, in both sections at once.
  */
-export function insertClaimAfter(claims: readonly Claim[], number: number): Claim[] {
-  const position = Math.min(Math.max(number, 0), claims.length);
-  const anchor = claims[position - 1];
-  const section = anchor === undefined ? 'accountFactuality' : anchor.section;
+export function insertClaimAfter(
+  claims: readonly Claim[],
+  number: number,
+  section: FactualitySectionKind,
+): Claim[] {
+  const insertAt = positionOf(number, claims.length) + 1;
 
-  return [...claims.slice(0, position), createEmptyClaim(section), ...claims.slice(position)];
+  return [...claims.slice(0, insertAt), createEmptyClaim(section), ...claims.slice(insertAt)];
 }
 
 /** A copy without the claim numbered `number`; every later claim moves up one. */
@@ -335,11 +329,14 @@ export function formatJustificationBuilder(
 }
 
 /**
- * Objective, non-blank claims each printed with its own worksheet number, one
- * blank line apart, so each claim can be copied out on its own.
+ * One united list of every objective, non-blank claim from both sections, in
+ * worksheet order. Each entry keeps the claim's own worksheet number, so a
+ * list entry can be paired with its claim heading and a Subjective claim leaves
+ * a gap. Both sections print the same list.
  */
-export function formatObjectiveClaimsList(entries: readonly NumberedClaim[]): string {
-  return entries
+export function formatObjectiveClaimsList(claims: readonly Claim[]): string {
+  return claims
+    .map((claim, index) => ({ claim, number: index + 1 }))
     .filter(({ claim }) => claim.classification === 'Objective' && claim.text.trim() !== '')
     .map(({ claim, number }) => `Claim ${number}: ${normalizeSingleLine(claim.text)}`)
     .join('\n\n');

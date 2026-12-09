@@ -122,6 +122,46 @@ describe('factuality justification builder', () => {
     expect(screen.getByLabelText('Claim 4 text')).not.toBeNull();
   });
 
+  it('shows one united objective claims list in both windows', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await openSection(user, 'Account Factuality');
+    await user.click(screen.getAllByRole('button', { name: 'Add Claim' })[0]!);
+    await user.click(screen.getAllByRole('button', { name: 'Add Claim' })[0]!);
+    await user.type(screen.getByLabelText('Claim 1 text'), 'Alpha claim');
+    await user.type(screen.getByLabelText('Claim 2 text'), 'Soft claim');
+    await user.click(
+      within(screen.getByRole('group', { name: 'Claim 1 classification' })).getByRole('button', {
+        name: 'Objective',
+      }),
+    );
+    await user.click(
+      within(screen.getByRole('group', { name: 'Claim 2 classification' })).getByRole('button', {
+        name: 'Subjective',
+      }),
+    );
+
+    await openSection(user, 'World Fact Correctness');
+    await user.click(screen.getAllByRole('button', { name: 'Add Claim' })[0]!);
+    await user.type(screen.getByLabelText('Claim 3 text'), 'Beta claim');
+    await user.click(
+      within(screen.getByRole('group', { name: 'Claim 3 classification' })).getByRole('button', {
+        name: 'Objective',
+      }),
+    );
+
+    // Claim 2 is Subjective, so the united list keeps its worksheet numbers.
+
+    const united = ['Claim 1: Alpha claim', 'Claim 3: Beta claim'].join('\n\n');
+
+    expect(screen.getByTestId('objective-claims-output').textContent).toBe(united);
+
+    await openSection(user, 'Account Factuality');
+
+    expect(screen.getByTestId('objective-claims-output').textContent).toBe(united);
+  });
+
   it('inserts a claim between existing claims and renumbers the ones below it', async () => {
     const user = userEvent.setup();
     render(<App />);

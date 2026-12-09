@@ -124,11 +124,11 @@ describe('the claim sequence', () => {
     ];
 
     expect(numberedClaims(worksheet, 'accountFactuality')).toEqual([
-      { claim: worksheet[0], number: 1, index: 0 },
-      { claim: worksheet[2], number: 3, index: 1 },
+      { claim: worksheet[0], number: 1 },
+      { claim: worksheet[2], number: 3 },
     ]);
     expect(numberedClaims(worksheet, 'worldFactCorrectness')).toEqual([
-      { claim: worksheet[1], number: 2, index: 0 },
+      { claim: worksheet[1], number: 2 },
     ]);
   });
 
@@ -145,7 +145,7 @@ describe('the claim sequence', () => {
       1, 3,
     ]);
     expect(numberedClaims(moved, 'worldFactCorrectness')).toEqual([
-      { claim: moved[1], number: 2, index: 0 },
+      { claim: moved[1], number: 2 },
     ]);
     expect(moved[1]?.text).toBe('Two');
   });
@@ -164,7 +164,7 @@ describe('the claim sequence', () => {
   });
 
   it('inserts an empty claim directly after the given number', () => {
-    const result = insertClaimAfter(claims, 1);
+    const result = insertClaimAfter(claims, 1, 'accountFactuality');
 
     expect(result.map((entry) => entry.text)).toEqual([
       'Q3 revenue grew 12%',
@@ -181,7 +181,7 @@ describe('the claim sequence', () => {
       claim('accountFactuality', 'Three'),
     ];
 
-    const result = insertClaimAfter(worksheet, 1);
+    const result = insertClaimAfter(worksheet, 1, 'accountFactuality');
 
     expect(numberedClaims(result, 'worldFactCorrectness')[0]?.number).toBe(3);
     // The fresh claim joins the section of the claim before it.
@@ -191,7 +191,7 @@ describe('the claim sequence', () => {
   });
 
   it('appends when the given claim is the last one', () => {
-    expect(insertClaimAfter(claims, 2).map((entry) => entry.text)).toEqual([
+    expect(insertClaimAfter(claims, 2, 'accountFactuality').map((entry) => entry.text)).toEqual([
       'Q3 revenue grew 12%',
       'Churn improved',
       '',
@@ -199,7 +199,7 @@ describe('the claim sequence', () => {
   });
 
   it('leaves the original claim list untouched', () => {
-    insertClaimAfter(claims, 1);
+    insertClaimAfter(claims, 1, 'accountFactuality');
     removeClaimAt(claims, 1);
     moveClaimToSection(claims, 1, 'worldFactCorrectness');
 
@@ -399,28 +399,31 @@ describe('formatObjectiveClaimsList', () => {
     claim('accountFactuality', 'Revenue\n  grew   12% on renewals'),
   ];
 
-  it('keeps only objective claims with non-blank text', () => {
-    expect(formatObjectiveClaimsList(numberedClaims(listClaims, 'accountFactuality'))).toBe(
+  it('keeps only objective claims with non-blank text, each with its own number', () => {
+    expect(formatObjectiveClaimsList(listClaims)).toBe(
       ['Claim 1: Revenue grew 12%', 'Claim 4: Revenue grew 12% on renewals'].join('\n\n'),
     );
   });
 
-  it('prints each claim with its own worksheet number', () => {
-    expect(
-      formatObjectiveClaimsList(numberedClaims(listClaims, 'accountFactuality')).split('\n'),
-    ).toEqual([
-      'Claim 1: Revenue grew 12%',
-      '',
-      'Claim 4: Revenue grew 12% on renewals',
-    ]);
+  it('takes objective claims from both sections in worksheet order', () => {
+    const worksheet: Claim[] = [
+      claim('accountFactuality', 'Alpha'),
+      claim('worldFactCorrectness', 'Beta'),
+      claim('accountFactuality', 'Gamma', { classification: 'Subjective' }),
+      claim('worldFactCorrectness', 'Delta'),
+    ];
+
+    expect(formatObjectiveClaimsList(worksheet)).toBe(
+      ['Claim 1: Alpha', 'Claim 2: Beta', 'Claim 4: Delta'].join('\n\n'),
+    );
   });
 
   it('returns an empty string when no objective claims exist', () => {
-    expect(formatObjectiveClaimsList(numberedClaims([], 'accountFactuality'))).toBe('');
+    expect(formatObjectiveClaimsList([])).toBe('');
     expect(
-      formatObjectiveClaimsList(
-        numberedClaims([claim('accountFactuality', 'Soft claim', { classification: 'Subjective' })], 'accountFactuality'),
-      ),
+      formatObjectiveClaimsList([
+        claim('accountFactuality', 'Soft claim', { classification: 'Subjective' }),
+      ]),
     ).toBe('');
   });
 });

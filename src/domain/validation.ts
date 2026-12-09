@@ -99,7 +99,7 @@ export function requiredFactualityFields(
 ): RequiredField[] {
   const fields: RequiredField[] = [];
 
-  entries.forEach(({ claim, number: claimNumber, index }) => {
+  entries.forEach(({ claim, number: claimNumber }, index) => {
 
     if (isBlank(claim.text)) {
       fields.push({ id: `factuality.claim.${index}.text`, label: `Claim ${claimNumber}` });

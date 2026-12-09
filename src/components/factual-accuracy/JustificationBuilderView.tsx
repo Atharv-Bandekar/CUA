@@ -66,7 +66,9 @@ export function JustificationBuilderView({
   const moveTarget = otherFactualitySection(section);
   const moveTargetLabel = SECTION_LABELS[moveTarget];
   const justificationOutput = formatJustificationBuilder(entries, sectionState);
-  const objectiveClaimsOutput = formatObjectiveClaimsList(entries);
+  // Both windows print the same united list: every objective claim from both
+  // sections, each with its own worksheet number.
+  const objectiveClaimsOutput = formatObjectiveClaimsList(claims);
   const justificationMissing = sectionState.finalJustification.trim() === '';
   const missing = requiredFactualityFields(entries, sectionState);
   const needs = (id: string): boolean => isFieldRequired(missing, id);
@@ -132,7 +134,7 @@ export function JustificationBuilderView({
         </p>
       ) : (
         <ul className="flex flex-col gap-8">
-          {entries.map(({ claim, number: claimNumber, index }) => (
+          {entries.map(({ claim, number: claimNumber }, index) => (
             <li key={claimNumber} className="min-w-0 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 flex-wrap items-center gap-3">
@@ -151,7 +153,7 @@ export function JustificationBuilderView({
                 <div className="flex shrink-0 items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => replaceClaims(insertClaimAfter(claims, claimNumber))}
+                    onClick={() => replaceClaims(insertClaimAfter(claims, claimNumber, section))}
                     className="pill-button"
                     aria-label={`Add claim after claim ${claimNumber}`}
                   >
